@@ -104,7 +104,7 @@ window.link=async()=>{const u=$('#u').value.trim().toLowerCase(),p=$('#p').value
   if(p.length<8){$('#err').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل';return}
   const{data,error}=await sb.functions.invoke('account',{body:{action:'upgrade',username:u,password:p}});
   if(error||data?.error){let m=data?.error;if(error&&!m){try{m=(await error.context.json()).error}catch{m=error.message}}m=m||'upgrade_failed';$('#err').textContent=T[lang]['e_'+m]||m;return}
-  alert('تم حفظ حسابك. رقم ID الخاص بك: '+data.login_id+' — احتفظ به لتسجيل الدخول.');await init()};
+  alert('تم حفظ حسابك. رقم ID الخاص بك: '+data.login_id+' — احتفظ به لتسجيل الدخول.');const{error:refreshError}=await sb.auth.refreshSession();if(refreshError){$('#err').textContent=refreshError.message;return}await init()};
 window.appeal=async id=>{const b=prompt(t('why'));if(!b)return;const{error}=await sb.rpc('submit_appeal',{p_sanction:id,p_body:b});if(error)alert(error.message);render()};
 window.delAcc=async()=>{if(!confirm(t('delask')))return;await sb.rpc('request_deletion');render()};
 window.cancelDel=async()=>{await sb.rpc('cancel_deletion');render()};
