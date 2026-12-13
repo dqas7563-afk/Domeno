@@ -11,6 +11,7 @@ Deno.serve(async req=>{
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  try{
   const body=await req.json(),action=String(body.action||""),username=String(body.username||"").trim().toLowerCase(),password=String(body.password||"");
+  if(action==="health")return json({ok:true});
   if(!valid(username))return json({error:"e_invalid_username"},400);
   if(password.length<8||password.length>128)return json({error:"password_min_8"},400);
   const admin=createClient(URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
