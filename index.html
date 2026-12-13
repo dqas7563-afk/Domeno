@@ -89,7 +89,7 @@ async function render(){
   <div class="row"><button class="ghost" style="flex:1" onclick="logout()">${t('logout')}</button>${me.is_anonymous?'':`<button class="ghost" onclick="delAcc()">${t('delacc')}</button>`}</div>`;
   loadFriends()}
 window.guest=async()=>{const{error}=await sb.auth.signInAnonymously();if(error){msg=error.message}await init()};
-window.signin=async()=>{const u=$('#u').value.trim().toLowerCase(),p=$('#p').value,email=/^\\d{8}$/.test(u)?'domino-'+u+'@ids.dominoapp.local':u+DOM;const{error}=await sb.auth.signInWithPassword({email,password:p});msg=error?t('mismatch'):'';await init()};
+window.signin=async()=>{const u=$('#u').value.trim().toLowerCase(),p=$('#p').value,email=/^\d{8}$/.test(u)?'domino-'+u+'@ids.dominoapp.local':u+DOM;const{error}=await sb.auth.signInWithPassword({email,password:p});msg=error?t('mismatch'):'';await init()};
 window.signup=async()=>{const u=$('#u').value.trim().toLowerCase(),p=$('#p').value;
   if(!/^[a-z0-9_]{3,20}$/.test(u)){$('#err').textContent=t('e_invalid_username');return}
   if(p.length<8){$('#err').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل';return}
