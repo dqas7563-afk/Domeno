@@ -28,6 +28,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}.pick button{background:transparent;border:1px solid var(--line);font-size:1.4rem;padding:4px 8px}
 .err{color:var(--bad);width:100%;min-height:1.2em;font-size:.9rem}
 .hide{display:none}
+
+/* Shared-room chat visual refresh */
+:root{--bg:#111a30;--panel:#202e4d;--ink:#f8f7ff;--mute:#b5bfd8;--brass:#ffd45c;--line:#3b4f75;--mine:#2b795f}
+:root[data-theme=light]{--bg:#eaf0ff;--panel:#fff;--ink:#17213a;--mute:#64718b;--brass:#e6a923;--line:#d5def0;--mine:#e3f5e9}
+body{background:radial-gradient(ellipse at 50% -15%,#334c83 0,#172441 45%,var(--bg) 80%);background-attachment:fixed}
+header,footer{background:linear-gradient(135deg,#263a61,#1a2948);border-color:#7185ad55;box-shadow:0 8px 22px #050b1d44}
+:root[data-theme=light] header,:root[data-theme=light] footer{background:linear-gradient(135deg,#fff,#edf2ff)}
+#log{max-width:850px;padding:18px 14px;gap:11px}
+.m{max-width:min(82%,560px);padding:10px 14px;border-radius:18px 18px 18px 5px;background:linear-gradient(145deg,#293b61,#202f4d);border:1px solid #91a6d133;box-shadow:0 5px 14px #050b1d30}
+.m.me{align-self:flex-end;border-radius:18px 18px 5px 18px;background:linear-gradient(145deg,#247b5b,#1b6048);border-color:#72d0a044}
+:root[data-theme=light] .m{background:#fff;color:#17213a}
+:root[data-theme=light] .m.me{background:#e0f5e8}
+button{border-radius:14px;background:linear-gradient(180deg,#ffe58a,#ffc83e);box-shadow:0 3px 0 #b77b19;padding:10px 15px}
+button.g{background:#ffffff10;box-shadow:none;border:1px solid #7185ad66;color:var(--ink)}
+input[type=text]{border-radius:15px;background:#09142a55;border-color:#7185ad66}
+
 </style>
 </head>
 <body>
