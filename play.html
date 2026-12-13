@@ -74,17 +74,25 @@ async function lobby(){
   <div class="card"><h2>${t('quick')}</h2><div class="row"><button onclick="quick(2,false)">${t('quick2')}</button><button onclick="quick(4,true)">${t('quick4')}</button></div><div class="err" id="e0"></div></div>
   <div class="card"><h2>${t('code')}</h2><input id="jc" placeholder="${t('code')}"><input id="jp" type="password" placeholder="${t('pass')}"><button onclick="joinRoom($('#jc').value.trim(),$('#jp').value)">${t('join')}</button></div>
   <div class="card"><h2>${t('create')}</h2>${prof.level<5?`<div class="mute">${t('lvl5')}</div>`:`<input id="rn" placeholder="${t('name')}"><select id="rp"><option value="1">${t('isPublic')}</option><option value="0">${t('pass')}</option></select><input id="rw" type="password" placeholder="${t('pass')}"><button onclick="mkRoom()">${t('create')}</button><div class="err" id="e2"></div>`}</div>`}
-window.joinRoom=async(id,pw)=>{const{data,error}=await sb.rpc('join_room',{p_room:id,p_password:pw||null});const el=$('#e1');
-  if(error){el.textContent=errTxt(error.message);return}if(['joined','already'].includes(data))go({n:'room',id});else el.textContent=errTxt(data)};
+window.joinRoom=async(id,pw)=>{const raw=String(id||'').trim();let data,error;
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw)){
+    ({data,error}=await sb.rpc('join_room',{p_room:raw,p_password:pw||null}));
+    if(error){$('#e1').textContent=errTxt(error.message);return}
+    if(data==='joined'||data==='already')go({n:'room',id:raw});else $('#e1').textContent=errTxt(data);
+  }else{
+    ({data,error}=await sb.rpc('join_room_by_code',{p_code:raw,p_password:pw||null}));
+    if(error){$('#e1').textContent=errTxt(error.message);return}
+    if(data)go({n:'room',id:data});else $('#e1').textContent=errTxt('e_closed');
+  }};
 window.quick=async(n,tm_)=>{const{data,error}=await sb.rpc('quick_match',{p_players:n,p_teams:tm_});if(error){$('#e0').textContent=errTxt(error.message);return}go({n:'match',id:data,room:null})};
 window.mkRoom=async()=>{const{data,error}=await sb.rpc('create_room',{p_name:$('#rn').value,p_public:$('#rp').value==='1',p_password:$('#rw').value});if(error){$('#e2').textContent=errTxt(error.message);return}go({n:'room',id:data})};
 
 async function room(){
   const id=view.id;sub([['room_members','room_id=eq.'+id],['matches','room_id=eq.'+id]]);
-  const[{data:r},{data:mem},{data:ms}]=await Promise.all([sb.from('rooms').select('id,name,owner,is_public,status').eq('id',id).single(),sb.from('room_members').select('user_id,role').eq('room_id',id),sb.from('matches').select('id,status,rules,created_at').eq('room_id',id).order('created_at',{ascending:false}).limit(10)]);
+  const[{data:r},{data:mem},{data:ms}]=await Promise.all([sb.from('rooms').select('id,name,code,owner,is_public,status').eq('id',id).single(),sb.from('room_members').select('user_id,role').eq('room_id',id),sb.from('matches').select('id,status,rules,created_at').eq('room_id',id).order('created_at',{ascending:false}).limit(10)]);
   if(!r){go({n:'lobby'});return}
   await nm(mem.map(m=>m.user_id));const my=mem.find(m=>m.user_id===me.id)?.role,staff=my==='owner'||my==='mod';
-  app.innerHTML=head("{n:'lobby'}")+`<div class="card"><h2>${esc(r.name)}</h2><div class="mute">${mem.length}/50 ${t('members')}</div>
+  app.innerHTML=head("{n:'lobby'}")+`<div class="card"><h2>${esc(r.name)}</h2><div class="mute">رمز الغرفة: <b>${esc(r.code||'—')}</b> · ${mem.length}/50 ${t('members')}</div>
   ${mem.map(m=>`<div class="item"><span>${nameOf(m.user_id)} <span class="mute">${m.role!=='member'?t(m.role):''}</span></span>${staff&&m.role==='member'?`<button class="ghost" onclick="kick('${m.user_id}')">${t('kick')}</button>`:''}</div>`).join('')}
   <div class="row" style="margin-top:10px"><a href="chat.html?room=${id}&ret=play.html"><button>${t('chat')}</button></a>${my==='owner'?`<button class="ghost" onclick="closeRoom()">${t('close')}</button>`:`<button class="ghost" onclick="leaveRoom()">${t('leave')}</button>`}</div><div class="err" id="e3"></div></div>
   <div class="card"><h2>${t('newMatch')}</h2>${(ms||[]).map(x=>`<div class="item"><span>${x.rules.players===4?t('p4')+(x.rules.teams?' · '+t('teams'):''):t('p2')} · ${x.rules.target} <span class="mute">${x.status}</span></span><button onclick="go({n:'match',id:'${x.id}',room:'${id}'})">${t('open')}</button></div>`).join('')}
