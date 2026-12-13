@@ -120,7 +120,7 @@ async function run(){
   info('\n8) خدمة إنشاء الحساب');
   try{
     const r=await raw('/functions/v1/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'health'})},token);
-    if(r.status===400&&r.body&&r.body.error==='bad_action')ok('خدمة account منشورة وتستجيب');
+    if(r.status===200&&r.body&&r.body.ok===true)ok('خدمة account منشورة وتستجيب');
     else warn('account رجّعت '+r.status+' '+JSON.stringify(r.body).slice(0,100));
   }catch(e){bad('خدمة account: '+desc(e))}
 
