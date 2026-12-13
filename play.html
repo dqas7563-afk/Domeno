@@ -82,7 +82,7 @@ window.joinRoom=async(id,pw)=>{const raw=String(id||'').trim();let data,error;
   }else{
     ({data,error}=await sb.rpc('join_room_by_code',{p_code:raw,p_password:pw||null}));
     if(error){$('#e1').textContent=errTxt(error.message);return}
-    if(data)go({n:'room',id:data});else $('#e1').textContent=errTxt('e_closed');
+    if(typeof data==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(data))go({n:'room',id:data});else $('#e1').textContent=errTxt(data||'e_closed');
   }};
 window.quick=async(n,tm_)=>{const{data,error}=await sb.rpc('quick_match',{p_players:n,p_teams:tm_});if(error){$('#e0').textContent=errTxt(error.message);return}go({n:'match',id:data,room:null})};
 window.mkRoom=async()=>{const{data,error}=await sb.rpc('create_room',{p_name:$('#rn').value,p_public:$('#rp').value==='1',p_password:$('#rw').value});if(error){$('#e2').textContent=errTxt(error.message);return}go({n:'room',id:data})};
