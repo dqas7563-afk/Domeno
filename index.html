@@ -64,7 +64,8 @@ async function render(){
   <button style="width:100%" onclick="guest()">${t('guest')}</button></div>
   <div class="card"><input id="u" placeholder="${t('username')}" autocomplete="username"><input id="p" type="password" placeholder="${t('password')}" autocomplete="current-password">
   <div class="err" id="err">${esc(msg)}</div><div class="row"><button onclick="signin()">${t('signin')}</button><button class="ghost" onclick="signup()">${t('signup')}</button></div></div>`;return}
-  const{data:p}=await sb.from('profiles').select('*').eq('id',me.id).single();prof=p;
+  const{data:p}=await sb.from('profiles').select('id,username,level,xp,coins,avatar_url,last_seen').eq('id',me.id).single();prof=p;
+  const{data:delAt}=await sb.rpc('my_deletion_requested_at');
   const{data:nts}=await sb.from('notifications').select('id,type,data,read').order('id',{ascending:false}).limit(8);
   const nids=[...new Set((nts||[]).flatMap(n=>[n.data.from,n.data.by]).filter(Boolean))];
   const{data:nps}=nids.length?await sb.from('profiles').select('id,username').in('id',nids):{data:[]};const nn=Object.fromEntries((nps||[]).map(x=>[x.id,x.username]));
@@ -73,7 +74,7 @@ async function render(){
   const notifBox=(nts&&nts.length)?`<div class="card"><div class="row sp"><b>${t('notifs')}${unread?' ('+unread+')':''}</b>${unread?`<button class="ghost" onclick="markRead()">${t('markread')}</button>`:''}</div>${nts.map(n=>`<div class="item"><span class="${n.read?'mute':''}">${ntxt(n)}</span>${n.type==='invite'?`<a href="play.html?match=${esc(n.data.match)}&room=${esc(n.data.room)}"><button>${t('n_open')}</button></a>`:''}</div>`).join('')}</div>`:'';
   const{data:st}=await sb.rpc('my_status');
   const stBox=(st&&st.length)?`<div class="card"><b>${t('sanc')}</b>${st.map(x=>`<div class="item"><span>${esc(x.kind)}: ${esc(x.reason)}</span>${x.appeal_status==='open'?'':`<button class="ghost" onclick="appeal(${x.id})">${t('appeal')}</button>`}</div>`).join('')}</div>`:'';
-  const delBox=p.deletion_requested_at?`<div class="card"><b>${t('delpend')}</b> <button onclick="cancelDel()">${t('delcancel')}</button></div>`:'';
+  const delBox=delAt?`<div class="card"><b>${t('delpend')}</b> <button onclick="cancelDel()">${t('delcancel')}</button></div>`:'';
   const{data:lv}=await sb.from('levels').select('level,xp_total').in('level',[p.level,p.level+1]).order('level');
   const cur=lv?.[0]?.xp_total??0,next=lv?.[1]?.xp_total??null;
   const pct=next?Math.min(100,Math.round((p.xp-cur)/(next-cur)*100)):100;
