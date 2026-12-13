@@ -116,8 +116,16 @@ async function run(){
     if(r.status===404&&!(r.body&&r.body.error))bad('الدالة game غير منشورة (404)');
     else ok('الدالة game منشورة وترد (status '+r.status+' '+JSON.stringify(r.body).slice(0,60)+')')}catch(e){bad('الاتصال بدالة game فشل: '+desc(e)+' (غالباً غير منشورة أو CORS)')}
 
-  // 8) Realtime
-  info('\n8) Realtime');
+  // 8) تسجيل الحساب
+  info('\n8) خدمة إنشاء الحساب');
+  try{
+    const r=await raw('/functions/v1/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'health'})},token);
+    if(r.status===400&&r.body&&r.body.error==='bad_action')ok('خدمة account منشورة وتستجيب');
+    else warn('account رجّعت '+r.status+' '+JSON.stringify(r.body).slice(0,100));
+  }catch(e){bad('خدمة account: '+desc(e))}
+
+  // 9) Realtime
+  info('\n9) Realtime');
   await new Promise(res=>{let done=false;const ch=sb.channel('t'+Date.now()).subscribe(st=>{if(done)return;
       if(st==='SUBSCRIBED'){done=true;ok('Realtime اتصل');sb.removeChannel(ch);res()}
       else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){done=true;bad('Realtime: '+st);res()}});
