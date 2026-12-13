@@ -6,14 +6,6 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"au
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{...cors,"Content-Type":"application/json"}});
 const valid=(u:string)=>/^[a-z0-9_]{3,20}$/.test(u);
 async function hash(s:string){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function makePlayerId(admin:any){
- for(let i=0;i<20;i++){
-  const n=crypto.getRandomValues(new Uint32Array(1))[0],id=String(10000000+(n%90000000));
-  const {data,error}=await admin.from("profiles").select("id").eq("player_id",id).maybeSingle();
-  if(error)throw error;if(!data)return id;
- }
- throw new Error("id_generation_failed");
-}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
@@ -28,7 +20,7 @@ Deno.serve(async req=>{
    if(limitError)throw limitError;if(!allowed)return json({error:"rate_limited"},429);
    const {data:existing}=await admin.from("profiles").select("id").eq("username",username).maybeSingle();
    if(existing)return json({error:"e_username_taken"},409);
-   const playerId=await makePlayerId(admin),email="domino-"+playerId+DOMAIN;
+   const {data:playerId,error:idError}=await admin.rpc("allocate_player_id");if(idError||!playerId)throw idError||new Error("id_generation_failed");const email="domino-"+playerId+DOMAIN;
    const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{username,player_id:playerId}});
    if(error||!data.user)return json({error:error?.message||"registration_failed"},400);
    const {error:pe}=await admin.from("profiles").update({username,player_id:playerId,username_changed_at:null}).eq("id",data.user.id);
