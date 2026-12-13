@@ -12,10 +12,13 @@ Deno.serve(async req=>{
   const auth=createClient(URL,ANON,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false}});
   const {data:{user},error:ue}=await auth.auth.getUser(token);if(ue||!user)return json({error:"not_authenticated"},401);
   db=createClient(URL,SERVICE,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:sanctions,error:se}=await db.from("sanctions").select("kind,expires_at").eq("user_id",user.id);
-  if(se)throw se;
+  const [{data:sanctions,error:se},{data:profile,error:pe}]=await Promise.all([
+   db.from("sanctions").select("kind,expires_at").eq("user_id",user.id),
+   db.from("profiles").select("deletion_requested_at").eq("id",user.id).maybeSingle()
+  ]);
+  if(se)throw se;if(pe)throw pe;
   const restricted=(sanctions||[]).some((s:any)=>(!s.expires_at||new Date(s.expires_at).getTime()>Date.now())&&["suspend","ban"].includes(s.kind));
-  if(restricted)return json({error:"e_account_restricted"},403);
+  if(restricted||profile?.deletion_requested_at)return json({error:"e_account_restricted"},403);
   const b=await req.json(),action=String(b.action||""),id=String(b.match_id||"");if(!id)return json({error:"bad_match"},400);
   const {data:m,error:me}=await db.from("matches").select("id,room_id,status,rules,public,turn_seconds").eq("id",id).single();if(me||!m)return json({error:"e_not_open"},404);
   const {data:player}=await db.from("match_players").select("seat,user_id").eq("match_id",id).eq("user_id",user.id).maybeSingle();if(!player)return json({error:"e_forbidden"},403);
