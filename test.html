@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فحص الاتصال</title>
+<style>
+body{margin:0;padding:14px;background:#0e2f2d;color:#f1ead8;font:15px/1.7 system-ui,sans-serif}
+h1{font-size:1.2rem;margin:0 0 10px}
+button{background:#c9a24b;color:#14201f;border:0;border-radius:8px;padding:10px 14px;font-weight:700;margin:0 0 8px 8px}
+#out{background:#0a2220;border-radius:10px;padding:10px;white-space:pre-wrap;word-break:break-word;direction:rtl;text-align:right}
+.ok{color:#7be0a0}.bad{color:#ff8a7a}.warn{color:#f0c35c}.dim{color:#9fb5b0}
+</style>
+</head>
+<body>
+<h1>فحص الاتصال بـ Supabase</h1>
+<button id="go">أعد الفحص</button><button id="cp">انسخ النتيجة</button>
+<div id="out">...</div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const out=document.getElementById('out');let lines=[];
+function log(cls,txt){lines.push({cls,txt});out.innerHTML=lines.map(l=>`<div class="${l.cls}">${String(l.txt).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div>`).join('')}
+const ok=t=>log('ok','✅ '+t),bad=t=>log('bad','❌ '+t),warn=t=>log('warn','⚠️ '+t),info=t=>log('dim',t);
+const desc=e=>(e&&e.name?e.name+': ':'')+(e&&e.message?e.message:String(e))+(e&&e.status?' (status '+e.status+')':'');
+
+async function raw(path,opts={},token){
+  const h=Object.assign({apikey:CFG.anonKey,Authorization:'Bearer '+(token||CFG.anonKey)},opts.headers||{});
+  const r=await fetch(CFG.url+path,Object.assign({},opts,{headers:h}));
+  let body=null;try{body=await r.json()}catch(_){}
+  return {status:r.status,body};
+}
+
+async function run(){
+  lines=[];out.textContent='...';
+  // 1) كيف انفتحت الصفحة
+  info('1) طريقة فتح الصفحة');
+  info('العنوان: '+location.href.slice(0,80));
+  if(location.protocol==='https:')ok('الصفحة مفتوحة عبر https (هذا المطلوب)');
+  else if(location.protocol==='http:'&&/^(localhost|127\.)/.test(location.hostname))warn('مفتوحة عبر localhost (مقبول للتجربة فقط)');
+  else bad('الصفحة مفتوحة بشكل '+location.protocol+' (ملف من الهاتف أو http). هذا غالباً سبب "تعذر الجلب". انشرها على استضافة https.');
+  info('متصل بالإنترنت: '+navigator.onLine);
+  info('المتصفح: '+navigator.userAgent.slice(0,110));
+  if(/FBAN|FBAV|Instagram|Telegram|Line\/|; wv\)/i.test(navigator.userAgent))warn('يبدو متصفح داخل تطبيق (فيسبوك/تلكرام/...). افتح الرابط بـ Chrome مباشرة.');
+
+  info('\nملفات الموقع المنشورة');
+  const base=location.href.replace(/[^/]*$/,'');
+  for(const f of ['index.html','config.js','supabase.js','sw.js','manifest.json']){
+    try{const r=await fetch(base+f,{cache:'no-store'});r.ok?ok(f+' موجود'):bad(f+' غير موجود (status '+r.status+') → ارفعه للمستودع جنب test.html')}catch(e){bad(f+': '+desc(e))}
+  }
+
+  // 2) المكتبة والإعدادات
+  info('\n2) المكتبة والإعدادات');
+  if(window.supabase)ok('مكتبة supabase-js انحمّلت');else{bad('مكتبة supabase.js ما انحمّلت (غير مرفوعة جنب الصفحة)');return}
+  if(window.CFG&&CFG.url&&CFG.anonKey)(ok('config.js موجود، طول المفتاح '+CFG.anonKey.length),info('رابط المشروع بالملف المنشور: '+CFG.url));else{bad('config.js ناقص');return}
+  try{const p=JSON.parse(atob(CFG.anonKey.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+    if(p.role==='anon')ok('المفتاح من نوع anon (عام) وهذا صحيح');else bad('دور المفتاح: '+p.role+' (لازم anon)');
+    if(!CFG.url.includes(p.ref))bad('المفتاح لمشروع مختلف عن الرابط')}catch(e){bad('المفتاح مو بصيغة JWT صحيحة')}
+
+  // 3) اتصال خام (بدون المكتبة)
+  info('\n3) اتصال مباشر بالخادم');
+  try{const r=await raw('/auth/v1/health');r.status===200?ok('خدمة الدخول ترد (auth health 200)'):warn('auth health رجّع '+r.status+' '+JSON.stringify(r.body))}
+  catch(e){bad('فشل الاتصال المباشر: '+desc(e)+' → المشكلة بالشبكة أو بطريقة فتح الصفحة، مو بالمشروع');return}
+  try{const r=await raw('/rest/v1/');r.status===200?ok('واجهة البيانات (REST) ترد'):warn('REST رجّع '+r.status+' '+JSON.stringify(r.body).slice(0,120))}
+  catch(e){bad('REST فشل: '+desc(e))}
+
+  // 4) دخول الضيف
+  info('\n4) الدخول كضيف');
+  const sb=supabase.createClient(CFG.url,CFG.anonKey);
+  let token=null;
+  const {data:s0}=await sb.auth.getSession();
+  if(s0.session){token=s0.session.access_token;info('أكو جلسة سابقة: '+s0.session.user.id.slice(0,8)+' ... (ضيف: '+s0.session.user.is_anonymous+')')}
+  else{
+    const {data,error}=await sb.auth.signInAnonymously();
+    if(error){bad('signInAnonymously فشل: '+desc(error));
+      if(/anonymous/i.test(error.message))info('الحل: Supabase > Authentication > Sign In / Providers > فعّل Allow anonymous sign-ins');
+      if(/captcha/i.test(error.message))info('الحل: عطّل CAPTCHA بالإعدادات');
+    }else{ok('دخول الضيف نجح');token=data.session.access_token}
+  }
+  if(!token){warn('ما أكمل فحص SQL بدون جلسة');}
+
+  // 5) ملفات SQL
+  info('\n5) ملفات SQL (هل نُفّذت؟)');
+  const tbl=async(file,name)=>{try{const r=await raw('/rest/v1/'+name+'?select=*&limit=1',{},token);
+      if(r.status===404||(r.body&&r.body.code==='PGRST205'))bad(file+': جدول '+name+' غير موجود → الملف ما انشغّل');
+      else if(r.status===200||r.status===401||r.status===403||(r.body&&r.body.code==='42501'))ok(file+': جدول '+name+' موجود');
+      else warn(file+': '+name+' رجّع '+r.status+' '+JSON.stringify(r.body).slice(0,100))}catch(e){bad(file+': '+desc(e))}};
+  const rpc=async(file,name)=>{try{const r=await raw('/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},token);
+      if(r.status===404||(r.body&&r.body.code==='PGRST202'))bad(file+': دالة '+name+' غير موجودة → الملف ما انشغّل');
+      else if(r.status<300)ok(file+': دالة '+name+' موجودة وتشتغل');
+      else warn(file+': دالة '+name+' رجّعت '+r.status+' '+JSON.stringify(r.body).slice(0,120))}catch(e){bad(file+': '+desc(e))}};
+  if(token){
+    await tbl('001','levels');await tbl('002','rooms');await tbl('003','messages');
+    await tbl('004','gifts');await rpc('004','my_challenges');
+    await rpc('005','my_status');
+    await tbl('006','notifications');await rpc('006','friends_presence');
+    // ملف الضيف الشخصي (يُنشأ بمحفّز handle_new_user من 001)
+    const {data:{user}}=await sb.auth.getUser();
+    if(user){const {data:p,error}=await sb.from('profiles').select('username,level,coins').eq('id',user.id).maybeSingle();
+      if(error)bad('قراءة الملف الشخصي فشلت: '+desc(error));
+      else if(!p)bad('ما انُشئ ملف شخصي للضيف → محفّز handle_new_user ما اشتغل');
+      else ok('الملف الشخصي انُشئ: '+p.username+' / مستوى '+p.level)}
+  }
+
+  // 6) التخزين
+  info('\n6) التخزين (Storage)');
+  try{const r=await raw('/storage/v1/object/public/avatars/none.png');
+    const m=JSON.stringify(r.body||'');
+    /Bucket not found/i.test(m)?bad('bucket اسمه avatars غير موجود (006 ما انشغّل)'):ok('bucket avatars موجود')}catch(e){bad('Storage: '+desc(e))}
+  if(token){const {error}=await sb.storage.from('chat-images').list('',{limit:1});
+    error&&/not found/i.test(error.message)?bad('bucket اسمه chat-images غير موجود (003 ما انشغّل)'):error?warn('chat-images: '+error.message):ok('bucket chat-images موجود')}
+
+  // 7) دالة اللعب
+  info('\n7) دالة الخادم game');
+  try{const r=await raw('/functions/v1/game',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'ping',match_id:'00000000-0000-0000-0000-000000000000'})},token);
+    if(r.status===404&&!(r.body&&r.body.error))bad('الدالة game غير منشورة (404)');
+    else ok('الدالة game منشورة وترد (status '+r.status+' '+JSON.stringify(r.body).slice(0,60)+')')}catch(e){bad('الاتصال بدالة game فشل: '+desc(e)+' (غالباً غير منشورة أو CORS)')}
+
+  // 8) Realtime
+  info('\n8) Realtime');
+  await new Promise(res=>{let done=false;const ch=sb.channel('t'+Date.now()).subscribe(st=>{if(done)return;
+      if(st==='SUBSCRIBED'){done=true;ok('Realtime اتصل');sb.removeChannel(ch);res()}
+      else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){done=true;bad('Realtime: '+st);res()}});
+    setTimeout(()=>{if(!done){done=true;bad('Realtime ما اتصل خلال 8 ثواني');res()}},8000)});
+  info('\nانتهى الفحص. اضغط "انسخ النتيجة" وأرسلها لي.');
+}
+document.getElementById('go').onclick=()=>run().catch(e=>bad('خطأ غير متوقع: '+desc(e)));
+document.getElementById('cp').onclick=async()=>{const t=lines.map(l=>l.txt).join('\n');try{await navigator.clipboard.writeText(t);alert('اننسخت')}catch(_){const r=document.createRange();r.selectNodeContents(out);getSelection().removeAllRanges();getSelection().addRange(r);alert('حدّد النص ونسخه يدوياً')}};
+run().catch(e=>bad('خطأ غير متوقع: '+desc(e)));
+</script>
+</body>
+</html>

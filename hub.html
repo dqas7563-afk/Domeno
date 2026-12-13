@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domino shop</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e2f2d">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e2f2d;--panel:#16443f;--ink:#f2ebdd;--mute:#9db8b2;--brass:#c9a24b;--line:#2a5d56;--bad:#e07a6a}
+:root[data-theme=light]{--bg:#f2ebdd;--panel:#fffaf0;--ink:#14201f;--mute:#5d706c;--brass:#9a7425;--line:#d9ceb6;--bad:#b4402f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif}
+.wrap{max-width:520px;margin:0 auto;padding:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:1.1rem}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.sp{justify-content:space-between}
+.item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 13px;background:var(--brass);color:#14201f;font-weight:600}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button.on{outline:2px solid var(--brass)}button:disabled{opacity:.4}
+select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}select option{color:#000}
+.mute{color:var(--mute);font-size:.9rem}.err{color:var(--bad);min-height:1.3em}.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;width:90px}.bar i{display:block;height:100%;background:var(--brass)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+</style>
+</head>
+<body><div class="wrap" id="app"></div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>(function(){var m=!window.supabase?"supabase.js":(!window.CFG?"config.js":"");if(m)document.body.insertAdjacentHTML("afterbegin",'<div style="padding:16px;margin:16px;border-radius:10px;background:#3a1512;color:#ffb4a8;font:16px/1.7 system-ui;direction:rtl">خطأ: ملف '+m+' غير موجود أو ما انحمّل. ارفعه جنب index.html بالاستضافة.</div>')})()</script>
+<script>
+const T={
+ar:{back:'رجوع',coins:'العملات',shop:'المتجر',chal:'التحديات',ach:'الإنجازات',top:'الترتيب',hist:'السجل',won:'فوز',lost:'خسارة',ff:'انسحاب',p:'لاعبين',nohist:'لا مباريات خلال 30 يوماً',to:'إلى صديق',send:'أرسل',sent:'تم إرسال الهدية',recv:'هداياك',none:'لا شيء بعد',claim:'استلام',done:'تم',daily:'يومي',weekly:'أسبوعي',d:'اليوم',w:'الأسبوع',m:'الشهر',a:'الكل',fr:'الأصدقاء فقط',wins:'انتصارات',free:'مجاني',
+  g_free_rose:'وردة (مجانية)',g_simple_coffee:'قهوة',g_special_trophy:'كأس',g_luxury_crown:'تاج',g_legend_dragon:'تنين أسطوري',
+  c_play_1:'العب مباراة مكتملة',c_win_1:'افز بمباراة',c_gift_1:'أرسل هدية',c_win_5_week:'افز بـ5 مباريات',
+  a_first_win:'أول انتصار',a_wins_10:'10 انتصارات',a_wins_50:'50 انتصاراً',a_played_25:'25 مباراة',a_first_gift:'أول هدية',a_friends_5:'5 أصدقاء',a_level_10:'المستوى 10',
+  unlocked:'إنجاز جديد',e_insufficient_coins:'عملاتك لا تكفي',e_daily_gift_limit:'وصلت الحد اليومي (10 هدايا)',e_not_friends:'الهدايا للأصدقاء فقط',e_blocked:'غير ممكن',e_not_done:'التحدي غير مكتمل',nof:'أضف أصدقاء أولاً'},
+ku:{back:'گەڕانەوە',coins:'دراو',shop:'فرۆشگا',chal:'ئەرکەکان',ach:'دەستکەوتەکان',top:'ڕیزبەندی',hist:'مێژوو',won:'بردنەوە',lost:'دۆڕان',ff:'کشانەوە',p:'یاریزان',nohist:'لە ٣٠ ڕۆژدا یاری نییە',to:'بۆ هاوڕێ',send:'بنێرە',sent:'دیاری نێردرا',recv:'دیارییەکانت',none:'هێشتا هیچ',claim:'وەرگرتن',done:'تەواو',daily:'ڕۆژانە',weekly:'هەفتانە',d:'ئەمڕۆ',w:'هەفتە',m:'مانگ',a:'هەموو',fr:'هاوڕێکان تەنها',wins:'بردنەوە',free:'بێبەرامبەر',
+  g_free_rose:'گوڵ (بێبەرامبەر)',g_simple_coffee:'قاوە',g_special_trophy:'جام',g_luxury_crown:'تاج',g_legend_dragon:'ئەژدیهای ئەفسانەیی',
+  c_play_1:'یارییەک تەواو بکە',c_win_1:'یارییەک ببەرەوە',c_gift_1:'دیارییەک بنێرە',c_win_5_week:'٥ یاری ببەرەوە',
+  a_first_win:'یەکەم بردنەوە',a_wins_10:'١٠ بردنەوە',a_wins_50:'٥٠ بردنەوە',a_played_25:'٢٥ یاری',a_first_gift:'یەکەم دیاری',a_friends_5:'٥ هاوڕێ',a_level_10:'ئاستی ١٠',
+  unlocked:'دەستکەوتی نوێ',e_insufficient_coins:'دراوەکانت بەس نین',e_daily_gift_limit:'گەیشتیتە سنووری ڕۆژانە',e_not_friends:'دیاری تەنها بۆ هاوڕێکانە',e_blocked:'نابێت',e_not_done:'ئەرکەکە تەواو نەبووە',nof:'سەرەتا هاوڕێ زیاد بکە'},
+en:{back:'Back',coins:'Coins',shop:'Shop',chal:'Challenges',ach:'Achievements',top:'Ranking',hist:'History',won:'Win',lost:'Loss',ff:'Forfeit',p:'players',nohist:'No matches in the last 30 days',to:'To a friend',send:'Send',sent:'Gift sent',recv:'Your gifts',none:'Nothing yet',claim:'Claim',done:'Done',daily:'Daily',weekly:'Weekly',d:'Today',w:'Week',m:'Month',a:'All time',fr:'Friends only',wins:'wins',free:'Free',
+  g_free_rose:'Rose (free)',g_simple_coffee:'Coffee',g_special_trophy:'Trophy',g_luxury_crown:'Crown',g_legend_dragon:'Legendary dragon',
+  c_play_1:'Finish a match',c_win_1:'Win a match',c_gift_1:'Send a gift',c_win_5_week:'Win 5 matches',
+  a_first_win:'First win',a_wins_10:'10 wins',a_wins_50:'50 wins',a_played_25:'25 matches',a_first_gift:'First gift',a_friends_5:'5 friends',a_level_10:'Level 10',
+  unlocked:'New achievement',e_insufficient_coins:'Not enough coins',e_daily_gift_limit:'Daily limit reached (10 gifts)',e_not_friends:'Gifts are for friends only',e_blocked:'Not possible',e_not_done:'Challenge not complete',nof:'Add friends first'}};
+let lang=localStorage.getItem('lang')||'ar';document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark';
+const t=k=>T[lang][k]||k,esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=s=>document.querySelector(s);
+const sb=supabase.createClient(CFG.url,CFG.anonKey);let me,prof,tab='shop',per='daily',fr=false,msg='';
+const err=m=>T[lang]['e_'+m]||m;
+async function render(){
+  const{data:p}=await sb.from('profiles').select('username,coins,level').eq('id',me).single();prof=p;
+  const tabs=['shop','chal','ach','top','hist'].map(k=>`<button class="g ${tab===k?'on':''}" onclick="tab='${k}';render()">${t(k)}</button>`).join('');
+  let body='';
+  if(tab==='shop'){
+    const[{data:gifts},{data:f},{data:rc}]=await Promise.all([sb.from('gifts').select('key,price,tier').order('price'),sb.from('friendships').select('requester,addressee').eq('status','accepted'),sb.from('gifts_received').select('gift_key,sender,created_at').eq('recipient',me).order('id',{ascending:false}).limit(20)]);
+    const ids=[...new Set([...(f||[]).map(x=>x.requester===me?x.addressee:x.requester),...(rc||[]).map(x=>x.sender)])];
+    const{data:ps}=ids.length?await sb.from('profiles').select('id,username').in('id',ids):{data:[]};const nm=Object.fromEntries((ps||[]).map(x=>[x.id,x.username]));
+    const fl=(f||[]).map(x=>x.requester===me?x.addressee:x.requester);
+    body=`<div class="card"><h2>${t('to')}</h2>${fl.length?`<select id="fr">${fl.map(i=>`<option value="${i}">${esc(nm[i]||'?')}</option>`).join('')}</select>`:`<div class="mute">${t('nof')}</div>`}
+    ${(gifts||[]).map(g=>`<div class="item"><span>${t('g_'+g.key)} <span class="mute">${g.price?g.price:t('free')}</span></span><button ${fl.length?'':'disabled'} onclick="gift('${g.key}')">${t('send')}</button></div>`).join('')}</div>
+    <div class="card"><h2>${t('recv')}</h2>${(rc&&rc.length)?rc.map(r=>`<div class="item"><span>${t('g_'+r.gift_key)}</span><span class="mute">${esc(nm[r.sender]||'?')}</span></div>`).join(''):`<div class="mute">${t('none')}</div>`}</div>`;
+  }else if(tab==='chal'){
+    const{data:c}=await sb.rpc('my_challenges');
+    body=`<div class="card">${['daily','weekly'].map(pp=>`<h2>${t(pp)}</h2>`+(c||[]).filter(x=>x.period===pp).map(x=>`<div class="item"><span>${t('c_'+x.key)}<br><span class="mute">${x.progress}/${x.goal} · +${x.reward}</span></span>${x.claimed?`<span class="mute">${t('done')}</span>`:`<button ${x.progress>=x.goal?'':'disabled'} onclick="claim('${x.key}')">${t('claim')}</button>`}</div>`).join('')).join('')}</div>`;
+  }else if(tab==='ach'){
+    await sb.rpc('check_achievements').then(r=>{if(r.data&&r.data.length)msg=t('unlocked')+': '+r.data.map(k=>t('a_'+k)).join(', ')});
+    const[{data:a},{data:u}]=await Promise.all([sb.from('achievements').select('*').order('goal'),sb.from('user_achievements').select('key').eq('user_id',me)]);
+    const have=new Set((u||[]).map(x=>x.key));
+    body=`<div class="card">${(a||[]).map(x=>`<div class="item"><span>${t('a_'+x.key)}<br><span class="mute">+${x.reward_coins}</span></span><span class="${have.has(x.key)?'':'mute'}">${have.has(x.key)?t('done'):'—'}</span></div>`).join('')}</div>`;
+  }else if(tab==='hist'){
+    const{data:hs}=await sb.rpc('my_history');
+    body=`<div class="card">${(hs&&hs.length)?hs.map(x=>`<div class="item"><span>${new Date(x.finished_at).toLocaleDateString(lang==='en'?'en':'ar')} <span class="mute">${x.players} ${t('p')}</span></span><b>${x.won?t('won'):t('lost')}${x.forfeit?' · '+t('ff'):''}</b></div>`).join(''):`<div class="mute">${t('nohist')}</div>`}</div>`;
+  }else{
+    const{data:l}=await sb.rpc('leaderboard',{p_period:per,p_friends:fr});
+    body=`<div class="card"><div class="row">${[['daily','d'],['weekly','w'],['monthly','m'],['all','a']].map(([k,n])=>`<button class="g ${per===k?'on':''}" onclick="per='${k}';render()">${t(n)}</button>`).join('')}<button class="g ${fr?'on':''}" onclick="fr=!fr;render()">${t('fr')}</button></div>
+    ${(l&&l.length)?l.map((r,i)=>`<div class="item"><span>${i+1}. ${esc(r.username)}</span><b>${r.score} <span class="mute">${t('wins')}</span></b></div>`).join(''):`<div class="mute" style="margin-top:8px">${t('none')}</div>`}</div>`;
+  }
+  $('#app').innerHTML=`<div class="row sp" style="margin-bottom:10px"><a href="index.html"><button class="g">${t('back')}</button></a><b>${esc(prof.username)} · ${prof.coins} ${t('coins')}</b></div><div class="row" style="margin-bottom:10px">${tabs}</div>${body}<div class="err">${esc(msg)}</div>`;msg=''}
+window.render=render;
+window.gift=async k=>{const{error}=await sb.rpc('send_gift',{p_to:$('#fr').value,p_key:k});msg=error?err(error.message):t('sent');render()};
+window.claim=async k=>{const{error}=await sb.rpc('claim_challenge',{p_key:k});msg=error?err(error.message):'';render()};
+(async()=>{const{data}=await sb.auth.getSession();if(!data.session){location.href='index.html';return}me=data.session.user.id;render()})();
+</script></body></html>

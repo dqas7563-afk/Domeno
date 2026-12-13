@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Settings</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e2f2d">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e2f2d;--panel:#16443f;--ink:#f2ebdd;--mute:#9db8b2;--brass:#c9a24b;--line:#2a5d56;--bad:#e07a6a}
+:root[data-theme=light]{--bg:#f2ebdd;--panel:#fffaf0;--ink:#14201f;--mute:#5d706c;--brass:#9a7425;--line:#d9ceb6;--bad:#b4402f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif}
+.wrap{max-width:480px;margin:0 auto;padding:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:1.05rem}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+select{padding:9px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}select option{color:#000}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 13px;background:var(--brass);color:#14201f;font-weight:600}button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.av{display:flex;flex-wrap:wrap;gap:8px}.av button{width:48px;height:48px;border-radius:50%;padding:0;font-weight:800;font-size:1.2rem}.av button.on{outline:3px solid var(--ink)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--brass)}.err{color:var(--bad);min-height:1.2em}.mute{color:var(--mute);font-size:.9rem}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+</style></head>
+<body><div class="wrap" id="app"></div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>(function(){var m=!window.supabase?"supabase.js":(!window.CFG?"config.js":"");if(m)document.body.insertAdjacentHTML("afterbegin",'<div style="padding:16px;margin:16px;border-radius:10px;background:#3a1512;color:#ffb4a8;font:16px/1.7 system-ui;direction:rtl">خطأ: ملف '+m+' غير موجود أو ما انحمّل. ارفعه جنب index.html بالاستضافة.</div>')})()</script>
+<script>
+const T={ar:{back:'رجوع',settings:'الإعدادات',lang:'اللغة',theme:'المظهر',dark:'ليلي',light:'نهاري',sound:'المؤثرات الصوتية',notif:'الإشعارات',seen:'إظهار آخر ظهور وحالة الاتصال',table:'لون الطاولة',skin:'شكل الأحجار',classic:'تقليدي',d3:'ثلاثي الأبعاد',def:'افتراضي',green:'أخضر',blue:'أزرق',maroon:'عنابي',avatar:'الصورة الشخصية',upload:'رفع صورة',saved:'تم الحفظ',type:'JPG أو PNG أو WebP فقط',big:'الحجم أكبر من 1 ميغابايت',report:'يمكن للاعبين الآخرين الإبلاغ عن الصورة.'},
+ku:{back:'گەڕانەوە',settings:'ڕێکخستنەکان',lang:'زمان',theme:'ڕووکار',dark:'تاریک',light:'ڕووناک',sound:'دەنگەکان',notif:'ئاگادارکردنەوەکان',seen:'نیشاندانی دوایین بینین',table:'ڕەنگی مێز',skin:'شێوەی بەردەکان',classic:'کلاسیک',d3:'سێ ڕەهەند',def:'بنەڕەتی',green:'سەوز',blue:'شین',maroon:'سووری تۆخ',avatar:'وێنەی کەسی',upload:'بارکردنی وێنە',saved:'پاشەکەوت کرا',type:'JPG یان PNG یان WebP تەنها',big:'قەبارە لە ١ مێگابایت زیاترە',report:'یاریزانانی تر دەتوانن ڕاپۆرتی وێنەکە بکەن.'},
+en:{back:'Back',settings:'Settings',lang:'Language',theme:'Theme',dark:'Dark',light:'Light',sound:'Sound effects',notif:'Notifications',seen:'Show last seen and online status',table:'Table color',skin:'Tile style',classic:'Classic',d3:'3D',def:'Default',green:'Green',blue:'Blue',maroon:'Maroon',avatar:'Profile picture',upload:'Upload photo',saved:'Saved',type:'JPG, PNG or WebP only',big:'Larger than 1 MB',report:'Other players can report your picture.'}};
+let lang=localStorage.getItem('lang')||'ar';const t=k=>T[lang][k]||k;
+const sb=supabase.createClient(CFG.url,CFG.anonKey);const $=s=>document.querySelector(s);
+const COL=['#c9a24b','#2a7d6f','#b4543a','#4a6fa5','#7b5ea7','#9a7425','#3a8f5c','#a04668'];let me,S,P,msg='';
+function look(){document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark'}
+async function save(patch){Object.assign(S,patch);await sb.from('user_settings').update(patch).eq('user_id',me);
+  if(patch.language){lang=patch.language;localStorage.setItem('lang',lang)}if(patch.theme)localStorage.setItem('theme',patch.theme);if('sound_on'in patch)localStorage.setItem('sound',patch.sound_on?'1':'0');look();msg=t('saved');render()}
+function render(){
+  const sel=(id,opts,val,fn)=>`<select id="${id}" onchange="${fn}">${opts.map(([v,l])=>`<option value="${v}" ${v==val?'selected':''}>${l}</option>`).join('')}</select>`;
+  const ck=(v,fn)=>`<input type="checkbox" ${v?'checked':''} onchange="${fn}">`;
+  const cur=P.avatar_url||'';
+  $('#app').innerHTML=`<div style="margin-bottom:10px"><a href="index.html"><button class="g">${t('back')}</button></a></div>
+  <div class="card"><h2>${t('settings')}</h2>
+  <div class="row"><span>${t('lang')}</span>${sel('l',[['ar','العربية'],['ku','کوردی'],['en','English']],S.language,"save({language:this.value})")}</div>
+  <div class="row"><span>${t('theme')}</span>${sel('th',[['dark',t('dark')],['light',t('light')]],S.theme,"save({theme:this.value})")}</div>
+  <div class="row"><span>${t('sound')}</span>${ck(S.sound_on,"save({sound_on:this.checked})")}</div>
+  <div class="row"><span>${t('notif')}</span>${ck(S.notifications_on,"save({notifications_on:this.checked})")}</div>
+  <div class="row"><span>${t('seen')}</span>${ck(S.show_last_seen,"save({show_last_seen:this.checked})")}</div>
+  <div class="row"><span>${t('table')}</span>${sel('tb',[['',t('def')],['green',t('green')],['blue',t('blue')],['maroon',t('maroon')]],localStorage.getItem('table')||'',"localStorage.setItem('table',this.value);msg=t('saved');render()")}</div>
+  <div class="row"><span>${t('skin')}</span>${sel('sk',[['classic',t('classic')],['3d',t('d3')]],localStorage.getItem('skin')||'classic',"localStorage.setItem('skin',this.value);msg=t('saved');render()")}</div></div>
+  <div class="card"><h2>${t('avatar')}</h2><div class="av">${COL.map((c,i)=>`<button style="background:${c}" class="${cur==='preset:'+i?'on':''}" onclick="preset(${i})">${[...P.username][0].toUpperCase()}</button>`).join('')}</div>
+  <div style="margin-top:10px"><button class="g" onclick="document.getElementById('f').click()">${t('upload')}</button><input id="f" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="up(this)"></div><div class="mute" style="margin-top:6px">${t('report')}</div></div>
+  <div class="err">${msg}</div>`;msg=''}
+window.save=save;window.render=render;
+window.preset=async i=>{await sb.from('profiles').update({avatar_url:'preset:'+i}).eq('id',me);P.avatar_url='preset:'+i;msg=t('saved');render()};
+window.up=async el=>{const f=el.files[0];el.value='';if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)){msg=t('type');render();return}if(f.size>1048576){msg=t('big');render();return}
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type],path=`avatars/${me}/avatar.${ext}`;
+  const{error}=await sb.storage.from('avatars').upload(path,f,{contentType:f.type,upsert:true});if(error){msg=error.message;render();return}
+  await sb.from('profiles').update({avatar_url:path}).eq('id',me);P.avatar_url=path;msg=t('saved');render()};
+(async()=>{const{data}=await sb.auth.getSession();if(!data.session){location.href='index.html';return}me=data.session.user.id;
+  const[{data:s},{data:p}]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',me).single(),sb.from('profiles').select('username,avatar_url').eq('id',me).single()]);S=s;P=p;lang=S.language;look();render()})();
+</script></body></html>

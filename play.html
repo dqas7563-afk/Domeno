@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domino</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e2f2d">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e2f2d;--panel:#16443f;--ink:#f2ebdd;--mute:#9db8b2;--brass:#c9a24b;--line:#2a5d56;--bad:#e07a6a;--bone:#f2ebdd;--bonei:#14201f}
+:root[data-theme=light]{--bg:#f2ebdd;--panel:#fffaf0;--ink:#14201f;--mute:#5d706c;--brass:#9a7425;--line:#d9ceb6;--bad:#b4402f;--bone:#fffdf6;--bonei:#14201f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:1.15rem}
+input,select{width:100%;padding:11px;margin:5px 0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
+select option{color:#000}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--brass);color:#14201f;font-weight:600}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.tile:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row.sp{justify-content:space-between}
+.mute{color:var(--mute);font-size:.9rem}.err{color:var(--bad);min-height:1.3em}
+.item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:8px}
+.board{display:flex;gap:4px;overflow-x:auto;padding:12px 4px;direction:ltr;min-height:92px;align-items:center;background:var(--felt,rgba(0,0,0,.18));border-radius:12px}
+.tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:space-around;width:36px;height:72px;flex:none;background:var(--bone);color:var(--bonei);border-radius:7px;font-weight:800;border:2px solid transparent;padding:3px 0;font-size:1rem}
+.pg{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:24px;height:26px}.pg b{width:6px;height:6px;border-radius:50%;margin:auto}.pg b.on{background:var(--bonei)}
+body.s3d .tile{background:linear-gradient(160deg,#fffdf6,#e3d8bd);box-shadow:0 3px 0 #b3a888,0 7px 8px rgba(0,0,0,.35)}
+.tile hr{width:70%;border:0;border-top:2px solid var(--bonei);margin:0}
+.hand{display:flex;gap:6px;flex-wrap:wrap;direction:ltr;justify-content:center;padding:6px 0}
+.hand .tile{cursor:pointer}.hand .tile.ok{border-color:var(--brass)}.hand .tile.no{opacity:.45;cursor:default}
+.turn{border:1px solid var(--brass)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>(function(){var m=!window.supabase?"supabase.js":(!window.CFG?"config.js":"");if(m)document.body.insertAdjacentHTML("afterbegin",'<div style="padding:16px;margin:16px;border-radius:10px;background:#3a1512;color:#ffb4a8;font:16px/1.7 system-ui;direction:rtl">خطأ: ملف '+m+' غير موجود أو ما انحمّل. ارفعه جنب index.html بالاستضافة.</div>')})()</script>
+<script type="module">
+import { legalMoves } from './engine.mjs';
+const T={
+ar:{back:'رجوع',rooms:'الغرف العامة',none:'لا توجد غرف',join:'دخول',create:'إنشاء غرفة',name:'اسم الغرفة',isPublic:'غرفة عامة',pass:'كلمة المرور',code:'رمز الغرفة',lvl5:'إنشاء الغرف يبدأ من المستوى 5',members:'أعضاء',live:'مباراة جارية',newMatch:'مباراة جديدة',p2:'لاعبان',p4:'4 لاعبين',teams:'فرق',draw:'السحب من المخزون',target:'نقاط الفوز',sit:'اجلس',stand:'قم',start:'ابدأ المباراة',open:'فتح',waiting:'بانتظار اللاعبين',seat:'مقعد',you:'أنت',yourTurn:'دورك',turnOf:'دور',draw_:'اسحب حجراً',pass_:'مرّر',left:'يسار',right:'يمين',next:'الجولة التالية',roundEnd:'انتهت الجولة',won:'فاز',blocked:'اللعب مغلق',score:'النقاط',matchEnd:'انتهت المباراة',winner:'الفائز',leave:'مغادرة الغرفة',close:'إغلاق الغرفة',kick:'طرد',joined:'تم الدخول',e_closed:'الغرفة مغلقة',e_banned:'أنت محظور من هذه الغرفة',e_locked:'محاولات كثيرة، حاول بعد 10 دقائق',e_wrong_password:'كلمة المرور خاطئة',e_full:'الغرفة ممتلئة',e_level_too_low:'تحتاج المستوى 5',e_too_many_rooms:'وصلت الحد الأقصى للغرف',e_password_required:'الغرفة الخاصة تحتاج كلمة مرور',e_forbidden:'غير مسموح',e_match_full:'المباراة ممتلئة',e_seats_not_full:'المقاعد غير مكتملة',e_illegal_move:'حركة غير مسموحة',e_not_your_turn:'ليس دورك',e_server_error:'خطأ في الخادم',nologin:'سجّل الدخول أولاً',owner:'مالك',quick:'لعب سريع',quick2:'لاعبان',quick4:'4 لاعبين (فرق)',invite:'ادعُ صديقاً',invsent:'تمت الدعوة',forfeited:'انسحب (تجاوز المهلة)',secs:'ث',nofr:'لا أصدقاء',e_not_open:'المباراة غير متاحة',e_rate_limited:'محاولات كثيرة',e_cannot_join:'تعذر الانضمام',e_not_friends:'للأصدقاء فقط',e_account_restricted:'حسابك مقيّد',chat:'المحادثة',mod:'مشرف'},
+ku:{back:'گەڕانەوە',rooms:'ژووری گشتی',none:'ژوور نییە',join:'چوونە ژوورەوە',create:'دروستکردنی ژوور',name:'ناوی ژوور',isPublic:'ژووری گشتی',pass:'وشەی نهێنی',code:'کۆدی ژوور',lvl5:'دروستکردنی ژوور لە ئاستی ٥ەوە دەستپێدەکات',members:'ئەندام',live:'یاری بەردەوامە',newMatch:'یاری نوێ',p2:'دوو یاریزان',p4:'٤ یاریزان',teams:'تیم',draw:'کێشانی بەرد',target:'خاڵی بردنەوە',sit:'دابنیشە',stand:'هەستە',start:'دەستپێکردنی یاری',open:'کردنەوە',waiting:'چاوەڕێی یاریزانان',seat:'کورسی',you:'تۆ',yourTurn:'نۆرەی تۆیە',turnOf:'نۆرەی',draw_:'بەردێک بکێشە',pass_:'تێپەڕە',left:'چەپ',right:'ڕاست',next:'گەڕی داهاتوو',roundEnd:'گەڕ تەواو بوو',won:'بردییەوە',blocked:'یاری داخرا',score:'خاڵ',matchEnd:'یاری تەواو بوو',winner:'براوە',leave:'جێهێشتنی ژوور',close:'داخستنی ژوور',kick:'دەرکردن',joined:'چوویتە ژوورەوە',e_closed:'ژوورەکە داخراوە',e_banned:'تۆ لەم ژوورە قەدەغەکراویت',e_locked:'هەوڵی زۆر، دوای ١٠ خولەک هەوڵبدە',e_wrong_password:'وشەی نهێنی هەڵەیە',e_full:'ژوورەکە پڕە',e_level_too_low:'ئاستی ٥ پێویستە',e_too_many_rooms:'گەیشتیتە سنووری ژوور',e_password_required:'ژووری تایبەت وشەی نهێنی پێویستە',e_forbidden:'ڕێگەپێنەدراوە',e_match_full:'یاریەکە پڕە',e_seats_not_full:'کورسییەکان تەواو نین',e_illegal_move:'جوڵەی نادروست',e_not_your_turn:'نۆرەی تۆ نییە',e_server_error:'هەڵەی سێرڤەر',nologin:'سەرەتا بچۆ ژوورەوە',owner:'خاوەن',quick:'یاری خێرا',quick2:'دوو یاریزان',quick4:'٤ یاریزان (تیم)',invite:'هاوڕێیەک بانگ بکە',invsent:'بانگکرا',forfeited:'کشایەوە (کات تەواو بوو)',secs:'چ',nofr:'هاوڕێ نییە',e_not_open:'یاریەکە بەردەست نییە',e_rate_limited:'هەوڵی زۆر',e_cannot_join:'نەتوانرا بچیتە ناو',e_not_friends:'تەنها بۆ هاوڕێکان',e_account_restricted:'هەژمارەکەت سنووردارە',chat:'چات',mod:'سەرپەرشتیار'},
+en:{back:'Back',rooms:'Public rooms',none:'No rooms',join:'Join',create:'Create room',name:'Room name',isPublic:'Public room',pass:'Password',code:'Room code',lvl5:'Creating rooms unlocks at level 5',members:'members',live:'live match',newMatch:'New match',p2:'2 players',p4:'4 players',teams:'Teams',draw:'Draw from boneyard',target:'Target score',sit:'Sit',stand:'Stand',start:'Start match',open:'Open',waiting:'Waiting for players',seat:'Seat',you:'You',yourTurn:'Your turn',turnOf:'Turn:',draw_:'Draw a tile',pass_:'Pass',left:'Left',right:'Right',next:'Next round',roundEnd:'Round over',won:'won',blocked:'Blocked game',score:'Score',matchEnd:'Match over',winner:'Winner',leave:'Leave room',close:'Close room',kick:'Kick',joined:'Joined',e_closed:'Room is closed',e_banned:'You are banned from this room',e_locked:'Too many tries, wait 10 minutes',e_wrong_password:'Wrong password',e_full:'Room is full',e_level_too_low:'Level 5 required',e_too_many_rooms:'Room limit reached',e_password_required:'Private rooms need a password',e_forbidden:'Not allowed',e_match_full:'Match is full',e_seats_not_full:'Seats are not full',e_illegal_move:'Illegal move',e_not_your_turn:'Not your turn',e_server_error:'Server error',nologin:'Sign in first',owner:'owner',quick:'Quick match',quick2:'2 players',quick4:'4 players (teams)',invite:'Invite a friend',invsent:'Invited',forfeited:'forfeited (timed out)',secs:'s',nofr:'No friends',e_not_open:'Match not available',e_rate_limited:'Too many tries',e_cannot_join:'Cannot join',e_not_friends:'Friends only',e_account_restricted:'Your account is restricted',chat:'Chat',mod:'mod'}};
+let lang=localStorage.getItem('lang')||'ar',theme=localStorage.getItem('theme')||'dark';
+document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';document.documentElement.dataset.theme=theme;
+const t=k=>T[lang][k]||k,$=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const errTxt=m=>T[lang]['e_'+m]||m;
+const PIPS={0:[],1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const pp=n=>`<span class="pg">${[1,2,3,4,5,6,7,8,9].map(i=>`<b class="${PIPS[n].includes(i)?'on':''}"></b>`).join('')}</span>`;
+const FELT={green:'#1f6b3a',blue:'#1d4f7a',maroon:'#6b2230'};
+document.body.classList.toggle('s3d',localStorage.getItem('skin')==='3d');
+document.body.style.setProperty('--felt',FELT[localStorage.getItem('table')]||'rgba(0,0,0,.18)');
+let ac;function beep(f,d,ty,v){if(localStorage.getItem('sound')==='0')return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.value=v||.15;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch{}}
+const sfx={place:()=>beep(520,.08,'square',.06),win:()=>[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*140)),lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>beep(f,.25),i*160))};
+let prev={id:null,len:0,done:false},started={},tm=null;
+if(!CFG.anonKey){app.innerHTML='<div class="card err">anon key missing in config.js</div>'}else{
+const sb=supabase.createClient(CFG.url,CFG.anonKey);
+let me=null,prof=null,chan=null,view={n:'lobby'};const names={};
+async function nm(ids){const need=[...new Set(ids)].filter(i=>i&&!names[i]);if(need.length){const{data}=await sb.from('profiles').select('id,username').in('id',need);(data||[]).forEach(p=>names[p.id]=p.username)}}
+const nameOf=id=>esc(names[id]||'?');
+function sub(spec){if(chan)sb.removeChannel(chan);chan=sb.channel('c'+Math.random());spec.forEach(([table,filter])=>chan.on('postgres_changes',{event:'*',schema:'public',table,filter},()=>go(view)));chan.subscribe()}
+async function go(v){view=v;if(v.n==='lobby')return lobby();if(v.n==='room')return room();return match()}
+window.go=go;
+const head=(back)=>`<div class="row sp" style="margin-bottom:10px">${back?`<button class="ghost" onclick="go(${back})">${t('back')}</button>`:`<a href="index.html"><button class="ghost">${t('back')}</button></a>`}<b>${esc(prof.username)} · ${prof.level}</b></div>`;
+
+async function lobby(){
+  if(chan){sb.removeChannel(chan);chan=null}
+  const{data:rooms}=await sb.rpc('list_public_rooms');
+  app.innerHTML=head()+`<div class="card"><h2>${t('rooms')}</h2>${(rooms&&rooms.length)?rooms.map(r=>`<div class="item"><span>${esc(r.name)} <span class="mute">${r.members} ${t('members')}${r.active_matches?` · ${r.active_matches} ${t('live')}`:''}</span></span><button onclick="joinRoom('${r.id}')">${t('join')}</button></div>`).join(''):`<div class="mute">${t('none')}</div>`}<div class="err" id="e1"></div></div>
+  <div class="card"><h2>${t('quick')}</h2><div class="row"><button onclick="quick(2,false)">${t('quick2')}</button><button onclick="quick(4,true)">${t('quick4')}</button></div><div class="err" id="e0"></div></div>
+  <div class="card"><h2>${t('code')}</h2><input id="jc" placeholder="${t('code')}"><input id="jp" type="password" placeholder="${t('pass')}"><button onclick="joinRoom($('#jc').value.trim(),$('#jp').value)">${t('join')}</button></div>
+  <div class="card"><h2>${t('create')}</h2>${prof.level<5?`<div class="mute">${t('lvl5')}</div>`:`<input id="rn" placeholder="${t('name')}"><select id="rp"><option value="1">${t('isPublic')}</option><option value="0">${t('pass')}</option></select><input id="rw" type="password" placeholder="${t('pass')}"><button onclick="mkRoom()">${t('create')}</button><div class="err" id="e2"></div>`}</div>`}
+window.joinRoom=async(id,pw)=>{const{data,error}=await sb.rpc('join_room',{p_room:id,p_password:pw||null});const el=$('#e1');
+  if(error){el.textContent=errTxt(error.message);return}if(['joined','already'].includes(data))go({n:'room',id});else el.textContent=errTxt(data)};
+window.quick=async(n,tm_)=>{const{data,error}=await sb.rpc('quick_match',{p_players:n,p_teams:tm_});if(error){$('#e0').textContent=errTxt(error.message);return}go({n:'match',id:data,room:null})};
+window.mkRoom=async()=>{const{data,error}=await sb.rpc('create_room',{p_name:$('#rn').value,p_public:$('#rp').value==='1',p_password:$('#rw').value});if(error){$('#e2').textContent=errTxt(error.message);return}go({n:'room',id:data})};
+
+async function room(){
+  const id=view.id;sub([['room_members','room_id=eq.'+id],['matches','room_id=eq.'+id]]);
+  const[{data:r},{data:mem},{data:ms}]=await Promise.all([sb.from('rooms').select('id,name,owner,is_public,status').eq('id',id).single(),sb.from('room_members').select('user_id,role').eq('room_id',id),sb.from('matches').select('id,status,rules,created_at').eq('room_id',id).order('created_at',{ascending:false}).limit(10)]);
+  if(!r){go({n:'lobby'});return}
+  await nm(mem.map(m=>m.user_id));const my=mem.find(m=>m.user_id===me.id)?.role,staff=my==='owner'||my==='mod';
+  app.innerHTML=head("{n:'lobby'}")+`<div class="card"><h2>${esc(r.name)}</h2><div class="mute">${mem.length}/50 ${t('members')}</div>
+  ${mem.map(m=>`<div class="item"><span>${nameOf(m.user_id)} <span class="mute">${m.role!=='member'?t(m.role):''}</span></span>${staff&&m.role==='member'?`<button class="ghost" onclick="kick('${m.user_id}')">${t('kick')}</button>`:''}</div>`).join('')}
+  <div class="row" style="margin-top:10px"><a href="chat.html?room=${id}&ret=play.html"><button>${t('chat')}</button></a>${my==='owner'?`<button class="ghost" onclick="closeRoom()">${t('close')}</button>`:`<button class="ghost" onclick="leaveRoom()">${t('leave')}</button>`}</div><div class="err" id="e3"></div></div>
+  <div class="card"><h2>${t('newMatch')}</h2>${(ms||[]).map(x=>`<div class="item"><span>${x.rules.players===4?t('p4')+(x.rules.teams?' · '+t('teams'):''):t('p2')} · ${x.rules.target} <span class="mute">${x.status}</span></span><button onclick="go({n:'match',id:'${x.id}',room:'${id}'})">${t('open')}</button></div>`).join('')}
+  ${staff?`<select id="mp"><option value="2">${t('p2')}</option><option value="4">${t('p4')}</option></select><select id="mt"><option value="0">—</option><option value="1">${t('teams')} (4)</option></select><input id="mg" type="number" value="100" min="20" max="500" aria-label="${t('target')}"><button onclick="mkMatch()">${t('newMatch')}</button><div class="err" id="e4"></div>`:''}</div>`}
+window.kick=async u=>{const{error}=await sb.rpc('kick_member',{p_room:view.id,p_target:u});if(error)$('#e3').textContent=errTxt(error.message)};
+window.leaveRoom=async()=>{await sb.rpc('leave_room',{p_room:view.id});go({n:'lobby'})};
+window.closeRoom=async()=>{await sb.rpc('close_room',{p_room:view.id});go({n:'lobby'})};
+window.mkMatch=async()=>{const p=+$('#mp').value;const{data,error}=await sb.rpc('create_match',{p_room:view.id,p_players:p,p_teams:$('#mt').value==='1'&&p===4,p_draw:true,p_target:+$('#mg').value||100,p_turn_seconds:45});if(error){$('#e4').textContent=errTxt(error.message);return}go({n:'match',id:data,room:view.id})};
+
+async function match(){
+  const id=view.id;sub([['matches','id=eq.'+id],['match_hands','match_id=eq.'+id],['match_players','match_id=eq.'+id]]);
+  const[{data:m},{data:pl},{data:h}]=await Promise.all([sb.from('matches').select('*').eq('id',id).single(),sb.from('match_players').select('seat,user_id').eq('match_id',id).order('seat'),sb.from('match_hands').select('seat,hand').eq('match_id',id).eq('user_id',me.id)]);
+  if(!m){go({n:'lobby'});return}
+  await nm(pl.map(p=>p.user_id));const mine=pl.find(p=>p.user_id===me.id),R=m.rules,N=R.players,back=`{n:'room',id:'${m.room_id}'}`;
+  let invCard='';
+  if(m.status==='waiting'&&mine){const{data:f}=await sb.from('friendships').select('requester,addressee').eq('status','accepted');const fl=(f||[]).map(x=>x.requester===me.id?x.addressee:x.requester);await nm(fl);
+    invCard=`<div class="card"><h2>${t('invite')}</h2>${fl.length?`<div class="row"><select id="invf" style="flex:1">${fl.map(i=>`<option value="${i}">${nameOf(i)}</option>`).join('')}</select><button onclick="inv()">${t('invite')}</button></div>`:`<div class="mute">${t('nofr')}</div>`}<div class="err" id="e7"></div></div>`}
+  const teamTag=s=>R.teams?` (${s%2===0?'A':'B'})`:'';
+  let body='';
+  if(m.status==='waiting'){
+    body=`<div class="card"><h2>${t('waiting')}</h2>${Array.from({length:N},(_,s)=>{const p=pl.find(x=>x.seat===s);return `<div class="item"><span>${t('seat')} ${s+1}${teamTag(s)}</span><span>${p?nameOf(p.user_id):'—'}</span></div>`}).join('')}
+    <div class="row" style="margin-top:10px">${mine?`<button class="ghost" onclick="stand()">${t('stand')}</button>`:`<button onclick="sit()" ${pl.length>=N?'disabled':''}>${t('sit')}</button>`}<button onclick="act({action:'start'})" ${mine&&pl.length===N?'':'disabled'}>${t('start')}</button></div><div class="err" id="e5"></div></div>`+invCard;
+    if(mine&&pl.length===N&&!started[id]){started[id]=1;sb.functions.invoke('game',{body:{action:'start',match_id:id}}).then(()=>go(view))}
+  }else{
+    const P=m.public||{},hand=(h&&h[0]?.hand)||[],myTurn=mine&&P.turn===mine.seat&&P.status==='playing';
+    const hands=[];if(mine)hands[mine.seat]=hand;
+    const ps={status:'playing',turn:P.turn,hands,chain:P.chain||[],ends:P.ends,rules:R,boneyard:Array(P.boneyard||0)};
+    const lm=myTurn?legalMoves(ps,mine.seat):[];window._lm=lm;
+    if(prev.id!==id){prev={id,len:(P.chain||[]).length,done:P.status==='match_over'}}
+    else{const L=(P.chain||[]).length;if(L>prev.len)sfx.place();prev.len=L;
+      if(P.status==='match_over'&&!prev.done&&mine){prev.done=true;const won=R.teams?(mine.seat%2===P.matchWinner):(mine.seat===P.matchWinner);(won?sfx.win:sfx.lose)()}}
+    clearInterval(tm);let fired=0;
+    if(P.status==='playing'&&P.deadline){tm=setInterval(()=>{const el=$('#cd');if(!el)return;const rem=Math.ceil((P.deadline-Date.now())/1000);el.textContent=Math.max(rem,0)+t('secs');
+      if(rem<=-1&&!fired&&mine){fired=1;sb.functions.invoke('game',{body:{action:'timeout',match_id:id}}).then(()=>setTimeout(()=>go(view),400))}},500)}
+    const score=(P.scores||[]).map((v,i)=>`<span>${R.teams?'AB'[i]:nameOf((pl.find(p=>p.seat===i)||{}).user_id)}: <b>${v}</b></span>`).join(' · ');
+    body=`<div class="card"><div class="row sp"><span class="mute">${t('score')} / ${R.target} <b id="cd"></b></span><span>${score}</span></div></div>
+    <div class="card">${pl.map(p=>`<div class="row sp ${P.turn===p.seat&&P.status==='playing'?'turn':''}" style="padding:4px 8px;border-radius:8px"><span>${nameOf(p.user_id)}${teamTag(p.seat)}${mine&&p.seat===mine.seat?' · '+t('you'):''}</span><span class="mute">${(P.handCounts||[])[p.seat]??''}</span></div>`).join('')}
+    ${R.draw?`<div class="mute">${P.boneyard??0}</div>`:''}</div>
+    <div class="card"><div class="board" id="bd">${(P.chain||[]).map(c=>`<div class="tile">${pp(c.a)}<hr>${pp(c.b)}</div>`).join('')}</div></div>`;
+    if(P.status==='round_over'||P.status==='match_over'){const L=P.lastRound||{};body+=`<div class="card"><h2>${P.status==='match_over'?t('matchEnd'):t('roundEnd')}</h2><div>${P.forfeit!=null?nameOf((pl.find(p=>p.seat===P.forfeit)||{}).user_id)+' '+t('forfeited')+' · ':''}${L.reason==='blocked'?t('blocked')+' · ':''}${L.winner!=null?nameOf((pl.find(p=>p.seat===L.winner)||{}).user_id)+' '+t('won')+' +'+L.gain:''}</div>
+      ${P.status==='match_over'?`<div style="margin-top:8px"><b>${t('winner')}: ${R.teams?'AB'[P.matchWinner]:nameOf((pl.find(p=>p.seat===P.matchWinner)||{}).user_id)}</b></div>`:(mine?`<button style="margin-top:8px" onclick="act({action:'next_round'})">${t('next')}</button>`:'')}</div>`}
+    else if(mine){body+=`<div class="card ${myTurn?'turn':''}"><div class="row sp"><b>${myTurn?t('yourTurn'):t('turnOf')+' '+nameOf((pl.find(p=>p.seat===P.turn)||{}).user_id)}</b>
+      <span>${lm[0]?.type==='draw'?`<button onclick="mv({type:'draw'})">${t('draw_')}</button>`:''}${lm[0]?.type==='pass'?`<button onclick="mv({type:'pass'})">${t('pass_')}</button>`:''}</span></div>
+      <div class="hand">${hand.map((x,i)=>{const ok=lm.some(l=>l.type==='play'&&l.tile[0]===x[0]&&l.tile[1]===x[1]);return `<button class="tile ${ok?'ok':'no'}" ${ok?'':'disabled'} onclick="pick(${i})" aria-label="${x[0]}-${x[1]}">${pp(x[0])}<hr>${pp(x[1])}</button>`}).join('')}</div><div id="ends"></div></div>`}
+  }
+  app.innerHTML=head(back)+body+`<div class="err" id="e6"></div>`;
+  const bd=$('#bd');if(bd)bd.scrollLeft=(bd.scrollWidth-bd.clientWidth)/2;window._hand=(h&&h[0]?.hand)||[]}
+async function act(body){const{data,error}=await sb.functions.invoke('game',{body:{...body,match_id:view.id}});
+  let msg=data?.error;if(error&&!msg){try{msg=(await error.context.json()).error}catch{msg='server_error'}}
+  if(msg){const el=$('#e5')||$('#e6');if(el)el.textContent=errTxt(msg)}else go(view)}
+window.act=act;window.mv=m=>act({action:'move',move:m});
+window.sit=async()=>{const{error}=await sb.rpc('sit',{p_match:view.id});if(error&&$('#e5'))$('#e5').textContent=errTxt(error.message);go(view)};
+window.inv=async()=>{const{error}=await sb.rpc('invite_friend',{p_match:view.id,p_friend:$('#invf').value});$('#e7').textContent=error?errTxt(error.message):t('invsent')};
+window.stand=async()=>{await sb.rpc('stand',{p_match:view.id});go(view)};
+window.pick=i=>{const x=window._hand[i],opts=window._lm.filter(l=>l.type==='play'&&l.tile[0]===x[0]&&l.tile[1]===x[1]);
+  if(opts.length===1)return mv({type:'play',tile:x,end:opts[0].end});
+  $('#ends').innerHTML=`<div class="row" style="justify-content:center;margin-top:8px"><button onclick='mv(${JSON.stringify({type:'play',tile:x,end:'left'})})'>${t('left')}</button><button onclick='mv(${JSON.stringify({type:'play',tile:x,end:'right'})})'>${t('right')}</button></div>`};
+(async()=>{const{data}=await sb.auth.getSession();if(!data.session){app.innerHTML=`<div class="card"><a href="index.html"><button>${t('nologin')}</button></a></div>`;return}
+  me=data.session.user;setInterval(()=>sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me.id),60000);const{data:p}=await sb.from('profiles').select('username,level').eq('id',me.id).single();prof=p;await nm([me.id]);
+  const q=new URLSearchParams(location.search);if(q.get('match')&&q.get('room')){await sb.rpc('join_room',{p_room:q.get('room'),p_password:null});go({n:'match',id:q.get('match'),room:q.get('room')})}else go({n:'lobby'})})();
+}
+</script>
+</body>
+</html>

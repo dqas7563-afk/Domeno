@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Domino chat</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0e2f2d">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e2f2d;--panel:#16443f;--ink:#f2ebdd;--mute:#9db8b2;--brass:#c9a24b;--line:#2a5d56;--bad:#e07a6a;--mine:#24655d}
+:root[data-theme=light]{--bg:#f2ebdd;--panel:#fffaf0;--ink:#14201f;--mute:#5d706c;--brass:#9a7425;--line:#d9ceb6;--bad:#b4402f;--mine:#efe2bd}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+footer{border-top:1px solid var(--line);border-bottom:0;flex-wrap:wrap}
+#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;max-width:620px;width:100%;margin:0 auto}
+.m{max-width:82%;padding:8px 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);align-self:flex-start;word-break:break-word}
+.m.me{align-self:flex-end;background:var(--mine)}
+.m small{display:block;color:var(--mute);font-size:.75rem;margin-bottom:2px}
+.m img{max-width:100%;border-radius:8px;display:block}
+.st{font-size:2.4rem;line-height:1.1}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 12px;background:var(--brass);color:#14201f;font-weight:600}
+button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.x{background:transparent;color:var(--mute);padding:0 4px;font-size:.8rem;border:0;text-decoration:underline}
+input[type=text]{flex:1;min-width:120px;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;width:100%}.pick button{background:transparent;border:1px solid var(--line);font-size:1.4rem;padding:4px 8px}
+.err{color:var(--bad);width:100%;min-height:1.2em;font-size:.9rem}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><button class="g" id="back"></button><b id="title" style="flex:1"></b><button class="g" id="blk"></button></header>
+<div id="log" aria-live="polite"></div>
+<footer>
+  <div class="pick hide" id="emo"></div>
+  <input type="text" id="txt" maxlength="1000">
+  <button class="g" id="bEmo" aria-label="emoji">:)</button>
+  <label class="g" style="display:inline-flex"><button class="g" id="bImg" type="button"></button><input id="file" type="file" accept="image/jpeg,image/png,image/webp" class="hide"></label>
+  <button id="bSend"></button>
+  <div class="err" id="err"></div>
+</footer>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>(function(){var m=!window.supabase?"supabase.js":(!window.CFG?"config.js":"");if(m)document.body.insertAdjacentHTML("afterbegin",'<div style="padding:16px;margin:16px;border-radius:10px;background:#3a1512;color:#ffb4a8;font:16px/1.7 system-ui;direction:rtl">خطأ: ملف '+m+' غير موجود أو ما انحمّل. ارفعه جنب index.html بالاستضافة.</div>')})()</script>
+<script>
+const T={ar:{back:'رجوع',send:'إرسال',img:'صورة',ph:'اكتب رسالة',block:'حظر',report:'إبلاغ',del:'حذف',mute:'كتم 10 د',room:'محادثة الغرفة',why:'سبب البلاغ؟',reported:'تم إرسال البلاغ',big:'الصورة أكبر من 2 ميغابايت',type:'الصيغ المسموحة: JPG, PNG, WebP',e_not_friends:'المحادثة الخاصة للأصدقاء فقط',e_blocked:'لا يمكن المراسلة',e_muted:'أنت مكتوم في هذه الغرفة',e_rate_limited:'رسائل كثيرة، انتظر قليلاً',e_not_in_room:'لست عضواً في الغرفة',e_forbidden:'غير مسموح'},
+ku:{back:'گەڕانەوە',send:'ناردن',img:'وێنە',ph:'نامەیەک بنووسە',block:'بلۆککردن',report:'ڕاپۆرت',del:'سڕینەوە',mute:'کپکردن ١٠ خ',room:'چاتی ژوور',why:'هۆکاری ڕاپۆرت؟',reported:'ڕاپۆرت نێردرا',big:'وێنەکە لە ٢ مێگابایت گەورەترە',type:'جۆری ڕێپێدراو: JPG, PNG, WebP',e_not_friends:'چاتی تایبەت تەنها بۆ هاوڕێکانە',e_blocked:'ناتوانرێت نامە بنێردرێت',e_muted:'لەم ژوورە کپکراویت',e_rate_limited:'نامەی زۆر، کەمێک چاوەڕێ بکە',e_not_in_room:'ئەندامی ژوورەکە نیت',e_forbidden:'ڕێگەپێنەدراوە'},
+en:{back:'Back',send:'Send',img:'Image',ph:'Type a message',block:'Block',report:'Report',del:'Delete',mute:'Mute 10m',room:'Room chat',why:'Reason for report?',reported:'Report sent',big:'Image is over 2 MB',type:'Allowed: JPG, PNG, WebP',e_not_friends:'Private chat is for friends only',e_blocked:'Cannot message this user',e_muted:'You are muted in this room',e_rate_limited:'Too many messages, wait a moment',e_not_in_room:'You are not in this room',e_forbidden:'Not allowed'}};
+let lang=localStorage.getItem('lang')||'ar',theme=localStorage.getItem('theme')||'dark';
+document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';document.documentElement.dataset.theme=theme;
+const t=k=>T[lang][k]||k,$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q=new URLSearchParams(location.search),DM=q.get('dm'),ROOM=q.get('room'),RET=q.get('ret')||'index.html';
+const sb=supabase.createClient(CFG.url,CFG.anonKey);
+const STICKERS=['👍','👏','😂','😎','🔥','🎉','😮','😢','🤝','🏆'],EMOJI=['🙂','😀','😅','😉','😍','🤔','😡','🙏','❤️','💪','🎲','🍀'];
+let me,staff=false,names={},urls={};
+$('#back').textContent=t('back');$('#back').onclick=()=>location.href=RET;
+$('#bSend').textContent=t('send');$('#bImg').textContent=t('img');$('#txt').placeholder=t('ph');
+const err=m=>{$('#err').textContent=m?(T[lang]['e_'+m]||m):''};
+async function loadNames(ids){const need=[...new Set(ids)].filter(i=>i&&!names[i]);if(need.length){const{data}=await sb.from('profiles').select('id,username').in('id',need);(data||[]).forEach(p=>names[p.id]=p.username)}}
+async function signed(path){if(urls[path])return urls[path];const{data}=await sb.storage.from('chat-images').createSignedUrl(path,3600);return urls[path]=data?.signedUrl||''}
+async function render(){
+  let qy=sb.from('messages').select('id,sender,msg_type,body,media_path,created_at').order('id',{ascending:false}).limit(80);
+  qy=ROOM?qy.eq('room_id',ROOM):qy.or(`and(sender.eq.${me},recipient.eq.${DM}),and(sender.eq.${DM},recipient.eq.${me})`);
+  const{data}=await qy;const rows=(data||[]).reverse();await loadNames(rows.map(r=>r.sender));
+  const log=$('#log');const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+  const html=await Promise.all(rows.map(async r=>{
+    const mine=r.sender===me;let c;
+    if(r.msg_type==='image')c=`<img alt="" src="${esc(await signed(r.media_path))}">`+(r.body?`<div>${esc(r.body)}</div>`:'');
+    else if(r.msg_type==='sticker')c=`<div class="st">${esc(r.body)}</div>`;
+    else c=esc(r.body);
+    const acts=(mine||staff)?`<button class="x" onclick="del(${r.id})">${t('del')}</button>`:'';
+    const rep=!mine?`<button class="x" onclick="rep('${r.sender}',${r.id})">${t('report')}</button>`:'';
+    const mut=(ROOM&&staff&&!mine)?`<button class="x" onclick="mute('${r.sender}')">${t('mute')}</button>`:'';
+    return `<div class="m ${mine?'me':''}"><small>${mine?'':esc(names[r.sender]||'?')}</small>${c}<div>${acts}${rep}${mut}</div></div>`}));
+  log.innerHTML=html.join('');if(atEnd||!log.dataset.d){log.scrollTop=log.scrollHeight;log.dataset.d=1}}
+async function send(type,body,media){err('');const a=ROOM?['send_room_msg',{p_room:ROOM,p_type:type,p_body:body,p_media:media||null}]:['send_dm',{p_to:DM,p_type:type,p_body:body,p_media:media||null}];
+  const{error}=await sb.rpc(a[0],a[1]);if(error)err(error.message);else render()}
+$('#bSend').onclick=async()=>{const v=$('#txt').value.trim();if(!v)return;$('#txt').value='';await send('text',v)};
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bSend').click()});
+const emo=$('#emo');emo.innerHTML=STICKERS.map(s=>`<button data-s="${s}" aria-label="sticker">${s}</button>`).join('')+EMOJI.map(s=>`<button data-e="${s}" aria-label="emoji">${s}</button>`).join('');
+emo.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s){send('sticker',b.dataset.s);emo.classList.add('hide')}else $('#txt').value+=b.dataset.e};
+$('#bEmo').onclick=()=>emo.classList.toggle('hide');
+$('#bImg').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(f.type)){err(t('type'));return}if(f.size>2*1024*1024){err(t('big'));return}
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type],path=`${me}/${crypto.randomUUID()}.${ext}`;
+  const{error}=await sb.storage.from('chat-images').upload(path,f,{contentType:f.type});if(error){err(error.message);return}await send('image',null,path)};
+window.del=async id=>{const{error}=await sb.rpc('delete_message',{p_id:id});if(error)err(error.message);else render()};
+window.rep=async(u,id)=>{const why=prompt(t('why'));if(!why||why.trim().length<3)return;const{error}=await sb.rpc('report',{p_user:u,p_message:id,p_room:null,p_reason:why});err(error?error.message:'');if(!error)alert(t('reported'))};
+window.mute=async u=>{const{error}=await sb.rpc('mute_member',{p_room:ROOM,p_target:u,p_minutes:10});if(error)err(error.message)};
+(async()=>{
+  const{data:s}=await sb.auth.getSession();if(!s.session){location.href='index.html';return}me=s.session.user.id;
+  if(ROOM){const[{data:r},{data:m}]=await Promise.all([sb.from('rooms').select('name').eq('id',ROOM).single(),sb.from('room_members').select('role').eq('room_id',ROOM).eq('user_id',me).single()]);
+    $('#title').textContent=(r?.name||'')+' · '+t('room');staff=['owner','mod'].includes(m?.role);$('#blk').classList.add('hide')}
+  else{await loadNames([DM]);$('#title').textContent=names[DM]||'';$('#blk').textContent=t('block');
+    $('#blk').onclick=async()=>{const{error}=await sb.rpc('block_user',{p_user:DM});if(error)err(error.message);else location.href=RET}}
+  await render();
+  sb.channel('chat'+Math.random()).on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>render()).subscribe();
+})();
+</script>
+</body>
+</html>

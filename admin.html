@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#10151a;--panel:#1a222b;--ink:#e8eef2;--mute:#8da0ad;--acc:#e0a63a;--line:#2b3947;--bad:#e07a6a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:1.05rem}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.item{padding:8px 0;border-bottom:1px solid var(--line)}
+button{cursor:pointer;border:0;border-radius:8px;padding:7px 10px;background:var(--acc);color:#111;font-weight:600;font:inherit}button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+input{padding:8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;flex:1;min-width:120px}
+.mute{color:var(--mute);font-size:.88rem}.err{color:var(--bad)}.k{display:inline-block;min-width:130px;margin:3px;padding:6px 10px;background:#0f161c;border-radius:8px}.k b{display:block;font-size:1.25rem}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc)}
+</style></head>
+<body><div class="wrap" id="app"></div>
+<script src="supabase.js"></script>
+<script src="config.js"></script>
+<script>(function(){var m=!window.supabase?"supabase.js":(!window.CFG?"config.js":"");if(m)document.body.insertAdjacentHTML("afterbegin",'<div style="padding:16px;margin:16px;border-radius:10px;background:#3a1512;color:#ffb4a8;font:16px/1.7 system-ui;direction:rtl">خطأ: ملف '+m+' غير موجود أو ما انحمّل. ارفعه جنب index.html بالاستضافة.</div>')})()</script>
+<script>
+const sb=supabase.createClient(CFG.url,CFG.anonKey);const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let out='',view='',viewHtml='';
+const LBL={users:'المستخدمون',guests:'ضيوف',online:'متصلون الآن',dau:'نشطون 24س',matches:'المباريات',matches_playing:'جارية',rooms:'غرف مفتوحة',messages:'الرسائل',open_reports:'بلاغات مفتوحة',active_bans:'إيقاف/حظر فعّال',open_appeals:'اعتراضات',coins_in_circulation:'عملات متداولة',coins_earned:'عملات مُنحت',coins_spent:'عملات أُنفقت',gifts_sent:'هدايا'};
+async function load(){
+  const{data:s}=await sb.auth.getSession();
+  if(!s.session){$('#app').innerHTML=`<div class="card"><h2>دخول الإدارة</h2><div class="row"><input id="u" placeholder="اسم المستخدم"><input id="p" type="password" placeholder="كلمة المرور"><button onclick="login()">دخول</button></div><div class="err" id="e"></div></div>`;return}
+  const{data:ok}=await sb.rpc('is_admin');if(!ok){$('#app').innerHTML=`<div class="card err">هذا الحساب ليس حساب إدارة.</div><button class="g" onclick="logout()">خروج</button>`;return}
+  const[{data:st},{data:rp},{data:ap}]=await Promise.all([sb.rpc('admin_stats'),sb.rpc('admin_reports',{p_status:'open'}),sb.rpc('admin_appeals')]);
+  $('#app').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>لوحة الإدارة</h2><button class="g" onclick="logout()">خروج</button></div>
+  <div class="card"><h2>الإحصائيات</h2>${Object.keys(LBL).map(k=>`<span class="k"><span class="mute">${LBL[k]}</span><b>${esc(st?.[k])}</b></span>`).join('')}</div>
+  <div class="card"><h2>البلاغات المفتوحة</h2>${(rp||[]).map(r=>`<div class="item"><b>${esc(r.target_name||'—')}</b> <span class="mute">بلّغ: ${esc(r.reporter)} · ${esc(r.reason)}</span>${r.message_body?`<div>«${esc(r.message_body)}»</div>`:''}
+    <div class="row" style="margin-top:6px">${r.target_user?`<button onclick="sanc('${r.target_user}','warning')">تحذير</button><button onclick="sanc('${r.target_user}','mute')">كتم</button><button onclick="sanc('${r.target_user}','suspend')">إيقاف</button><button onclick="sanc('${r.target_user}','ban')">حظر دائم</button>`:''}<button class="g" onclick="rep(${r.id},'dismissed')">رفض البلاغ</button><button class="g" onclick="rep(${r.id},'reviewed')">تمت المراجعة</button></div></div>`).join('')||'<div class="mute">لا توجد</div>'}</div>
+  <div class="card"><h2>الاعتراضات</h2>${(ap||[]).map(a=>`<div class="item"><b>${esc(a.user_name)}</b> <span class="mute">${esc(a.sanction_kind)}: ${esc(a.sanction_reason)}</span><div>${esc(a.body)}</div><div class="row"><button onclick="appeal(${a.id},true)">قبول ورفع العقوبة</button><button class="g" onclick="appeal(${a.id},false)">رفض</button></div></div>`).join('')||'<div class="mute">لا توجد</div>'}</div>
+  <div class="card"><h2>بحث عن مستخدم</h2><div class="row"><input id="q" placeholder="اسم المستخدم"><button onclick="users()">بحث</button></div><div id="ul"></div></div>
+  <div class="card"><h2>رسائل غرفة (يُسجَّل الاطلاع في سجل الإدارة)</h2><div class="row"><input id="rid" placeholder="رمز الغرفة"><input id="rr" placeholder="السبب"><button onclick="roomMsgs()">عرض</button><button class="g" onclick="closeRoom()">إغلاق الغرفة</button></div><div id="rm"></div></div>
+  <div class="card"><h2>إعلان إداري للجميع</h2><div class="row"><input id="an" maxlength="300" placeholder="نص الإعلان"><button onclick="announce()">إرسال</button></div></div>
+  <div class="card"><h2>سجل الإدارة</h2><button class="g" onclick="audit()">عرض آخر 200</button><div id="au"></div></div><div class="err">${esc(out)}</div>`;out=''}
+window.login=async()=>{const u=$('#u').value.trim().toLowerCase();const{error}=await sb.auth.signInWithPassword({email:u+'@users.dominoapp.local',password:$('#p').value});if(error)$('#e').textContent='بيانات غير صحيحة';else load()};
+window.logout=async()=>{await sb.auth.signOut();load()};
+async function call(fn,a){const{error}=await sb.rpc(fn,a);out=error?error.message:'تم';load()}
+window.sanc=(u,k)=>{const r=prompt('سبب الإجراء (إلزامي):');if(!r)return;let m=0;if(k==='mute'||k==='suspend'){m=+prompt('المدة بالدقائق:','60')||60}call('admin_apply_sanction',{p_user:u,p_kind:k,p_minutes:m,p_reason:r})};
+window.rep=(id,s)=>{const n=prompt('ملاحظة:')||'';call('admin_resolve_report',{p_id:id,p_status:s,p_note:n})};
+window.appeal=(id,a)=>{const n=prompt('ملاحظة للقرار:')||'';call('admin_resolve_appeal',{p_id:id,p_accept:a,p_note:n})};
+window.users=async()=>{const{data}=await sb.rpc('admin_users',{p_q:$('#q').value.trim()});$('#ul').innerHTML=(data||[]).map(u=>`<div class="item">${esc(u.username)} <span class="mute">مستوى ${u.level} · ${u.is_guest?'ضيف':'حساب'} · ${esc(u.active_sanction||'بلا عقوبة')}</span><div class="row"><button onclick="sanc('${u.id}','warning')">تحذير</button><button onclick="sanc('${u.id}','mute')">كتم</button><button onclick="sanc('${u.id}','suspend')">إيقاف</button><button onclick="sanc('${u.id}','ban')">حظر</button></div></div>`).join('')};
+window.roomMsgs=async()=>{const{data,error}=await sb.rpc('admin_room_messages',{p_room:$('#rid').value.trim(),p_reason:$('#rr').value});$('#rm').innerHTML=error?`<div class="err">${esc(error.message)}</div>`:(data||[]).map(m=>`<div class="item"><b>${esc(m.sender)}</b> ${esc(m.body||'['+m.msg_type+']')} <span class="mute">${esc(m.created_at)}</span></div>`).join('')};
+window.closeRoom=()=>{const r=prompt('سبب الإغلاق:');if(r)call('admin_close_room',{p_room:$('#rid').value.trim(),p_reason:r})};
+window.announce=async()=>{const v=$('#an').value.trim();if(v.length<3)return;if(!confirm('إرسال لكل المستخدمين؟'))return;const{data,error}=await sb.rpc('admin_announce',{p_text:v});out=error?error.message:'أُرسل إلى '+data+' مستخدم';load()};
+window.audit=async()=>{const{data}=await sb.rpc('admin_audit_log');$('#au').innerHTML=(data||[]).map(l=>`<div class="item"><b>${esc(l.action)}</b> <span class="mute">${esc(l.created_at)} · ${esc(l.reason||'')} · ${esc(l.target_ref||'')}</span></div>`).join('')};
+load();
+</script></body></html>
