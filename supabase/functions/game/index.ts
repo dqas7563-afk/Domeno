@@ -21,9 +21,9 @@ Deno.serve(async req=>{
   if(restricted||profile?.deletion_requested_at)return json({error:"e_account_restricted"},403);
   const b=await req.json(),action=String(b.action||""),id=String(b.match_id||"");if(!id)return json({error:"bad_match"},400);
   const {data:m,error:me}=await db.from("matches").select("id,room_id,status,rules,public,turn_seconds").eq("id",id).single();if(me||!m)return json({error:"e_not_open"},404);
-  const {data:player}=await db.from("match_players").select("seat,user_id").eq("match_id",id).eq("user_id",user.id).maybeSingle();if(!player)return json({error:"e_forbidden"},403);
+  const {data:player}=await db.from("match_players").select("seat,user_id,status").eq("match_id",id).eq("user_id",user.id).maybeSingle();if(!player||player.status!=="seated")return json({error:"e_forbidden"},403);
   const {data:roomMember}=await db.from("room_members").select("user_id").eq("room_id",m.room_id).eq("user_id",user.id).maybeSingle();if(!roomMember)return json({error:"e_forbidden"},403);
-  const {data:players}=await db.from("match_players").select("seat,user_id").eq("match_id",id).order("seat");
+  const {data:players}=await db.from("match_players").select("seat,user_id,status").eq("match_id",id).order("seat");
   if(action==="start"){
    if(m.status!=="waiting")return json({ok:true});if(players.length!==Number(m.rules.players))return json({error:"e_seats_not_full"},409);
    const claim=await db.from("matches").update({status:"playing",public:{status:"starting"}}).eq("id",id).eq("status","waiting").select("id").maybeSingle();
