@@ -152,7 +152,12 @@ window.pick=i=>{const x=window._hand[i],opts=window._lm.filter(l=>l.type==='play
   $('#ends').innerHTML=`<div class="row" style="justify-content:center;margin-top:8px"><button onclick='mv(${JSON.stringify({type:'play',tile:x,end:'left'})})'>${t('left')}</button><button onclick='mv(${JSON.stringify({type:'play',tile:x,end:'right'})})'>${t('right')}</button></div>`};
 (async()=>{const{data}=await sb.auth.getSession();if(!data.session){app.innerHTML=`<div class="card"><a href="index.html"><button>${t('nologin')}</button></a></div>`;return}
   me=data.session.user;setInterval(()=>sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me.id),60000);const{data:p}=await sb.from('profiles').select('username,level').eq('id',me.id).single();prof=p;await nm([me.id]);
-  const q=new URLSearchParams(location.search);if(q.get('match')&&q.get('room')){await sb.rpc('join_room',{p_room:q.get('room'),p_password:null});go({n:'match',id:q.get('match'),room:q.get('room')})}else go({n:'lobby'})})();
+  const q=new URLSearchParams(location.search);if(q.get('match')&&q.get('room')){
+  const mid=q.get('match'),rid=q.get('room');
+  const {data:accepted}=await sb.rpc('accept_match_invite',{p_match:mid});
+  if(!accepted){await sb.rpc('join_room',{p_room:rid,p_password:null})}
+  go({n:'match',id:mid,room:rid})
+ }else go({n:'lobby'})})();
 }
 </script>
 </body>
