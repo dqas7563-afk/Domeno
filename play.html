@@ -31,6 +31,37 @@ body.s3d .tile{background:linear-gradient(160deg,#fffdf6,#e3d8bd);box-shadow:0 3
 .hand{display:flex;gap:6px;flex-wrap:wrap;direction:ltr;justify-content:center;padding:6px 0}
 .hand .tile{cursor:pointer}.hand .tile.ok{border-color:var(--brass)}.hand .tile.no{opacity:.45;cursor:default}
 .turn{border:1px solid var(--brass)}
+
+/* Domeno social-table refresh */
+:root{--bg:#10172b;--panel:#1c2946;--ink:#f8f7ff;--mute:#b5bfd8;--brass:#ffd45c;--line:#344567;--felt:#147b55;--bone:#fffdf4;--bonei:#20243a}
+:root[data-theme=light]{--bg:#eaf0ff;--panel:#fff;--ink:#17213a;--mute:#64718b;--brass:#e6a923;--line:#d5def0;--felt:#16865c;--bone:#fffdf4;--bonei:#20243a}
+body{background:radial-gradient(ellipse at 50% -15%,#334c83 0,#172441 42%,var(--bg) 78%);background-attachment:fixed}
+.wrap{max-width:920px;padding:16px 13px 34px}
+.card{background:linear-gradient(145deg,rgba(36,52,87,.97),rgba(23,36,64,.98));border:1px solid rgba(163,184,229,.22);border-radius:22px;padding:17px;margin-bottom:14px;box-shadow:0 12px 28px #050b1d55}
+:root[data-theme=light] .card{background:linear-gradient(145deg,#fff,#f4f7ff);box-shadow:0 10px 24px #243b6520}
+h2{font-size:1.12rem;font-weight:800;letter-spacing:.1px}
+button{border-radius:14px;background:linear-gradient(180deg,#ffe58a,#ffc83e);box-shadow:0 4px 0 #b77b19,0 7px 14px #0003;padding:10px 16px;transition:transform .14s,filter .14s}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #b77b19}
+button.ghost{background:rgba(255,255,255,.07);box-shadow:none;border:1px solid #7185ad66;color:var(--ink)}
+input,select{border-radius:14px;background:rgba(4,12,31,.28);border-color:#7185ad66}
+.item{background:rgba(255,255,255,.045);border:1px solid #8298c522;border-radius:14px;padding:11px 13px;margin:7px 0}
+.board{direction:ltr;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:7px;overflow:auto;padding:18px 12px;min-height:148px;max-height:48vh;background:radial-gradient(ellipse at center,#17885f 0,#116747 68%,#0b5038 100%);border:9px solid #9a5a2d;border-radius:25px;box-shadow:inset 0 0 0 3px #e3b56b,inset 0 0 24px #063d2b,0 8px 0 #63391f,0 16px 24px #0005}
+.tile{width:43px;height:82px;border-radius:9px;background:linear-gradient(145deg,#fffef7,#e7e0cd);border:1px solid #c7bea8;color:#252b3d;box-shadow:0 3px 0 #a99f89,0 6px 10px #001b12aa;font-size:1.05rem}
+.pg{width:28px;height:29px}.pg b{width:6px;height:6px}.pg b.on{background:#22283a}
+.tile hr{border-top:2px solid #c5bca8;width:75%}
+.hand{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:9px;padding:14px 5px 18px;scrollbar-width:thin}
+.hand .tile{flex:none;width:48px;height:90px}
+.hand .tile.ok{border:3px solid #ffc83e;transform:translateY(-4px);box-shadow:0 5px 0 #b77b19,0 10px 16px #0005}
+.hand .tile.no{opacity:.35}
+.turn{border:2px solid #ffd45c!important;background:linear-gradient(135deg,#354c78,#26395f)}
+.table-card{padding:12px;background:linear-gradient(135deg,#192944,#1d3b48)}
+.table-card:before{content:"طاولة الدومنة";display:block;text-align:center;color:#ffe28a;font-weight:800;letter-spacing:1px;margin:0 0 10px}
+.table-card .board{width:100%}
+#app>.row:first-child{padding:8px 4px 14px}
+#app>.row:first-child b{background:#ffffff12;border:1px solid #ffffff22;padding:8px 13px;border-radius:99px}
+@media(min-width:700px){.board{min-height:190px}.tile{width:48px;height:88px}.hand .tile{width:54px;height:98px}}
+@media(max-width:420px){.wrap{padding:10px}.card{padding:13px;border-radius:18px}.board{border-width:7px;gap:5px;padding:12px 6px}.tile{width:36px;height:72px}.hand .tile{width:43px;height:82px}}
+
 </style>
 </head>
 <body>
@@ -131,7 +162,7 @@ async function match(){
     body=`<div class="card"><div class="row sp"><span class="mute">${t('score')} / ${R.target} <b id="cd"></b></span><span>${score}</span></div></div>
     <div class="card">${pl.map(p=>`<div class="row sp ${P.turn===p.seat&&P.status==='playing'?'turn':''}" style="padding:4px 8px;border-radius:8px"><span>${nameOf(p.user_id)}${teamTag(p.seat)}${mine&&p.seat===mine.seat?' · '+t('you'):''}</span><span class="mute">${(P.handCounts||[])[p.seat]??''}</span></div>`).join('')}
     ${R.draw?`<div class="mute">${P.boneyard??0}</div>`:''}</div>
-    <div class="card"><div class="board" id="bd">${(P.chain||[]).map(c=>`<div class="tile">${pp(c.a)}<hr>${pp(c.b)}</div>`).join('')}</div></div>`;
+    <div class="card table-card"><div class="board" id="bd">${(P.chain||[]).map(c=>`<div class="tile">${pp(c.a)}<hr>${pp(c.b)}</div>`).join('')}</div></div>`;
     if(P.status==='round_over'||P.status==='match_over'){const L=P.lastRound||{};body+=`<div class="card"><h2>${P.status==='match_over'?t('matchEnd'):t('roundEnd')}</h2><div>${P.forfeit!=null?nameOf((pl.find(p=>p.seat===P.forfeit)||{}).user_id)+' '+t('forfeited')+' · ':''}${L.reason==='blocked'?t('blocked')+' · ':''}${L.winner!=null?nameOf((pl.find(p=>p.seat===L.winner)||{}).user_id)+' '+t('won')+' +'+L.gain:''}</div>
       ${P.status==='match_over'?`<div style="margin-top:8px"><b>${t('winner')}: ${R.teams?'AB'[P.matchWinner]:nameOf((pl.find(p=>p.seat===P.matchWinner)||{}).user_id)}</b></div>`:(mine?`<button style="margin-top:8px" onclick="act({action:'next_round'})">${t('next')}</button>`:'')}</div>`}
     else if(mine){body+=`<div class="card ${myTurn?'turn':''}"><div class="row sp"><b>${myTurn?t('yourTurn'):t('turnOf')+' '+nameOf((pl.find(p=>p.seat===P.turn)||{}).user_id)}</b>
