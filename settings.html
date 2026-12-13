@@ -47,9 +47,9 @@ function render(){
 window.save=save;window.render=render;
 window.preset=async i=>{await sb.from('profiles').update({avatar_url:'preset:'+i}).eq('id',me);P.avatar_url='preset:'+i;msg=t('saved');render()};
 window.up=async el=>{const f=el.files[0];el.value='';if(!f)return;if(!['image/jpeg','image/png','image/webp'].includes(f.type)){msg=t('type');render();return}if(f.size>1048576){msg=t('big');render();return}
-  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type],path=`avatars/${me}/avatar.${ext}`;
+  const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type],path=`${me}/avatar.${ext}`;
   const{error}=await sb.storage.from('avatars').upload(path,f,{contentType:f.type,upsert:true});if(error){msg=error.message;render();return}
-  await sb.from('profiles').update({avatar_url:path}).eq('id',me);P.avatar_url=path;msg=t('saved');render()};
+  await sb.from('profiles').update({avatar_url:'avatars/'+path}).eq('id',me);P.avatar_url='avatars/'+path;msg=t('saved');render()};
 (async()=>{const{data}=await sb.auth.getSession();if(!data.session){location.href='index.html';return}me=data.session.user.id;
   const[{data:s},{data:p}]=await Promise.all([sb.from('user_settings').select('*').eq('user_id',me).single(),sb.from('profiles').select('username,avatar_url').eq('id',me).single()]);S=s;P=p;lang=S.language;look();render()})();
 </script></body></html>
