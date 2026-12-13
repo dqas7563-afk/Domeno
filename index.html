@@ -27,6 +27,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-
 .big{font-size:1.6rem;font-weight:800}
 .item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .hide{display:none}
+
+/* DOMINO VIP emerald-gold interface */
+:root{--bg:#071b1a;--panel:#102f2b;--ink:#fff8e9;--mute:#a9c1b8;--brass:#f3c75b;--line:#315b50;--bad:#ff8878}
+body{background:radial-gradient(ellipse at 50% -10%,#285b49 0%,#102f2b 35%,#071b1a 78%);background-attachment:fixed}
+.wrap{max-width:520px;padding:22px 16px 34px}
+.card{background:linear-gradient(145deg,rgba(25,72,59,.96),rgba(12,43,39,.98));border:1px solid #c99f4c55;border-radius:24px;padding:20px;margin-bottom:16px;box-shadow:0 16px 38px #020e0c66,inset 0 1px #ffffff12}
+h1,h2{letter-spacing:.1px}
+input{background:#061c1980;border:1px solid #557968;border-radius:15px;padding:14px 15px}
+button{border-radius:15px;background:linear-gradient(180deg,#ffe69a,#e9b83e);box-shadow:0 4px 0 #9b6e1d;color:#1c2419;padding:11px 17px}
+button.ghost{background:#ffffff0b;box-shadow:none;border:1px solid #b9985555;color:var(--ink)}
+.big{font-size:1.45rem}
+.item{border-color:#ffffff12;padding:11px 2px}
+.brand-mark{text-align:center;padding:18px 8px 10px;margin-bottom:12px}
+.brand-mark .brand-gem{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 12px;border-radius:24px;border:2px solid #f3c75b;background:linear-gradient(145deg,#28634e,#092b25);color:#ffe18a;font-size:35px;box-shadow:0 8px 26px #0008,inset 0 0 20px #f3c75b22}
+.brand-mark b{display:block;font-size:2rem;line-height:1.3;color:#ffe08a}
+.brand-mark small{display:block;letter-spacing:5px;color:#d9bd79;font-weight:800}
+.brand-mark p{color:var(--mute);margin:6px 0 0}
+@media(min-width:700px){.wrap{padding-top:36px}}
+
 </style>
 </head>
 <body>
@@ -60,7 +79,7 @@ async function init(){applyLook();const{data}=await sb.auth.getSession();me=data
   sb.auth.onAuthStateChange((_e,s)=>{me=s?.user||null});await render()}
 async function render(){
   const app=$('#app');
-  if(!me){app.innerHTML=bar()+`<div class="card"><h1>Domino</h1>
+  if(!me){app.innerHTML=bar()+`<div class="card"><div class="brand-mark"><div class="brand-gem">◆</div><b>دومينو</b><small>DOMINO VIP</small><p>طاولتك، أصدقاؤك، وتحدياتك في مكان واحد</p></div>
   <button style="width:100%" onclick="guest()">${t('guest')}</button></div>
   <div class="card"><input id="u" placeholder="${t('username')}" autocomplete="username"><input id="p" type="password" placeholder="${t('password')}" autocomplete="current-password"><div class="mute">${t('signupnote')}</div>
   <div class="err" id="err">${esc(msg)}</div><div class="row"><button onclick="signin()">${t('signin')}</button><button class="ghost" onclick="signup()">${t('signup')}</button></div></div>`;return}
