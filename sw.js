@@ -1,4 +1,4 @@
-const CACHE='domino-shell-v8';
+const CACHE='domino-shell-v9';
 const SHELL=['./','./index.html','./play.html','./chat.html','./hub.html','./settings.html','./admin.html','./test.html','./manifest.json','./config.js','./supabase.js','./engine.mjs','./icon-192.png','./icon-512.png','./icon-512-maskable.png'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
