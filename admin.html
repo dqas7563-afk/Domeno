@@ -22,7 +22,7 @@ let out='',view='',viewHtml='';
 const LBL={users:'المستخدمون',guests:'ضيوف',online:'متصلون الآن',dau:'نشطون 24س',matches:'المباريات',matches_playing:'جارية',rooms:'غرف مفتوحة',messages:'الرسائل',open_reports:'بلاغات مفتوحة',active_bans:'إيقاف/حظر فعّال',open_appeals:'اعتراضات',coins_in_circulation:'عملات متداولة',coins_earned:'عملات مُنحت',coins_spent:'عملات أُنفقت',gifts_sent:'هدايا'};
 async function load(){
   const{data:s}=await sb.auth.getSession();
-  if(!s.session){$('#app').innerHTML=`<div class="card"><h2>دخول الإدارة</h2><div class="row"><input id="u" placeholder="اسم المستخدم"><input id="p" type="password" placeholder="كلمة المرور"><button onclick="login()">دخول</button></div><div class="err" id="e"></div></div>`;return}
+  if(!s.session){$('#app').innerHTML=`<div class="card"><h2>دخول الإدارة</h2><div class="row"><input id="u" placeholder="رقم ID (8 أرقام)"><input id="p" type="password" placeholder="كلمة المرور"><input id="boot" type="password" placeholder="رمز تفعيل المدير (مرة واحدة)"><button onclick="login()">دخول</button></div><div class="err" id="e"></div></div>`;return}
   const{data:ok}=await sb.rpc('is_admin');if(!ok){$('#app').innerHTML=`<div class="card err">هذا الحساب ليس حساب إدارة.</div><button class="g" onclick="logout()">خروج</button>`;return}
   const[{data:st},{data:rp},{data:ap}]=await Promise.all([sb.rpc('admin_stats'),sb.rpc('admin_reports',{p_status:'open'}),sb.rpc('admin_appeals')]);
   $('#app').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>لوحة الإدارة</h2><button class="g" onclick="logout()">خروج</button></div>
@@ -34,7 +34,7 @@ async function load(){
   <div class="card"><h2>رسائل غرفة (يُسجَّل الاطلاع في سجل الإدارة)</h2><div class="row"><input id="rid" placeholder="رمز الغرفة"><input id="rr" placeholder="السبب"><button onclick="roomMsgs()">عرض</button><button class="g" onclick="closeRoom()">إغلاق الغرفة</button></div><div id="rm"></div></div>
   <div class="card"><h2>إعلان إداري للجميع</h2><div class="row"><input id="an" maxlength="300" placeholder="نص الإعلان"><button onclick="announce()">إرسال</button></div></div>
   <div class="card"><h2>سجل الإدارة</h2><button class="g" onclick="audit()">عرض آخر 200</button><div id="au"></div></div><div class="err">${esc(out)}</div>`;out=''}
-window.login=async()=>{const u=$('#u').value.trim().toLowerCase();const{error}=await sb.auth.signInWithPassword({email:u+'@users.dominoapp.local',password:$('#p').value});if(error)$('#e').textContent='بيانات غير صحيحة';else load()};
+window.login=async()=>{const u=$('#u').value.trim(),email='domino-'+u+'@ids.dominoapp.local';const{error}=await sb.auth.signInWithPassword({email,password:$('#p').value});if(error){$('#e').textContent='رقم ID أو كلمة المرور غير صحيحة';return}const code=$('#boot')?.value.trim();if(code){const{data,error:be}=await sb.rpc('claim_admin_bootstrap',{p_code:code});if(be||!data){$('#e').textContent=be?.message||'تعذر تفعيل الإدارة';return}alert('تم تفعيل حساب المدير بنجاح. احتفظ برقم ID وكلمة المرور.')}load()};
 window.logout=async()=>{await sb.auth.signOut();load()};
 async function call(fn,a){const{error}=await sb.rpc(fn,a);out=error?error.message:'تم';load()}
 window.sanc=(u,k)=>{const r=prompt('سبب الإجراء (إلزامي):');if(!r)return;let m=0;if(k==='mute'||k==='suspend'){m=+prompt('المدة بالدقائق:','60')||60}call('admin_apply_sanction',{p_user:u,p_kind:k,p_minutes:m,p_reason:r})};
