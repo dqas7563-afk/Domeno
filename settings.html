@@ -27,6 +27,18 @@ select{background:#09251f;color:var(--ink);border-color:#557968;border-radius:14
 .av button{border:2px solid #ffffff44}
 input[type=checkbox]{accent-color:#f3c75b}
 
+
+/* VIP settings header and controls */
+.vip-head{display:flex;align-items:center;gap:13px;padding:5px 3px 18px}
+.vip-emblem{width:58px;height:58px;display:grid;place-items:center;border-radius:19px;border:1px solid #f3c75b;background:linear-gradient(145deg,#28634e,#092b25);color:#ffe08a;font-size:27px;box-shadow:0 8px 22px #0006,inset 0 0 18px #f3c75b22}
+.vip-head b{display:block;color:#ffe08a;font-size:1.35rem;line-height:1.3}
+.vip-head small{color:#d9bd79;letter-spacing:3px;font-weight:800}
+.vip-head p{margin:2px 0 0;color:var(--mute);font-size:.82rem}
+.row{gap:14px;min-height:54px}
+.row select{min-width:132px;max-width:58%}
+.av button{transition:transform .18s ease,outline .18s ease}
+.av button:active{transform:scale(.94)}
+@media(min-width:700px){.wrap{padding-top:34px}}
 </style></head>
 <body><div class="wrap" id="app"></div>
 <script src="supabase.js"></script>
@@ -46,7 +58,7 @@ function render(){
   const sel=(id,opts,val,fn)=>`<select id="${id}" onchange="${fn}">${opts.map(([v,l])=>`<option value="${v}" ${v==val?'selected':''}>${l}</option>`).join('')}</select>`;
   const ck=(v,fn)=>`<input type="checkbox" ${v?'checked':''} onchange="${fn}">`;
   const cur=P.avatar_url||'';
-  $('#app').innerHTML=`<div style="margin-bottom:10px"><a href="index.html"><button class="g">${t('back')}</button></a></div>
+  $('#app').innerHTML=`<div class="vip-head"><div class="vip-emblem">◆</div><div><b>دومينو VIP</b><small>DOMINO VIP</small><p>${t('settings')}</p></div><span style="margin-right:auto"><a href="index.html"><button class="g">${t('back')}</button></a></span></div>
   <div class="card"><h2>${t('settings')}</h2>
   <div class="row"><span>${t('lang')}</span>${sel('l',[['ar','العربية'],['ku','کوردی'],['en','English']],S.language,"save({language:this.value})")}</div>
   <div class="row"><span>${t('theme')}</span>${sel('th',[['dark',t('dark')],['light',t('light')]],S.theme,"save({theme:this.value})")}</div>
