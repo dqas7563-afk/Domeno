@@ -32,6 +32,18 @@ select{background:#09251f;color:var(--ink);border-color:#557968;border-radius:14
 .item{border-color:#ffffff14;padding:11px 2px}
 .row.sp{padding:5px 0 12px}
 
+
+/* VIP social hub finishing details */
+.vip-head{display:flex;align-items:center;gap:12px;padding:4px 2px 17px}
+.vip-emblem{width:54px;height:54px;display:grid;place-items:center;border-radius:18px;border:1px solid #f3c75b;background:linear-gradient(145deg,#28634e,#092b25);color:#ffe08a;font-size:26px;box-shadow:0 8px 22px #0006}
+.vip-head b{display:block;color:#ffe08a;font-size:1.3rem;line-height:1.3}
+.vip-head small{color:#d9bd79;letter-spacing:3px;font-weight:800}
+.vip-head p{margin:2px 0 0;color:var(--mute);font-size:.82rem}
+.row:not(.sp){gap:8px}
+.row:not(.sp) button{flex:1;min-width:max-content}
+.item{border-radius:12px;transition:background .18s ease}
+.item:hover{background:#ffffff08}
+@media(min-width:700px){.wrap{padding-top:34px}}
 </style>
 </head>
 <body><div class="wrap" id="app"></div>
@@ -87,7 +99,7 @@ async function render(){
     body=`<div class="card"><div class="row">${[['daily','d'],['weekly','w'],['monthly','m'],['all','a']].map(([k,n])=>`<button class="g ${per===k?'on':''}" onclick="per='${k}';render()">${t(n)}</button>`).join('')}<button class="g ${fr?'on':''}" onclick="fr=!fr;render()">${t('fr')}</button></div>
     ${(l&&l.length)?l.map((r,i)=>`<div class="item"><span>${i+1}. ${esc(r.username)}</span><b>${r.score} <span class="mute">${t('wins')}</span></b></div>`).join(''):`<div class="mute" style="margin-top:8px">${t('none')}</div>`}</div>`;
   }
-  $('#app').innerHTML=`<div class="row sp" style="margin-bottom:10px"><a href="index.html"><button class="g">${t('back')}</button></a><b>${esc(prof.username)} · ${prof.coins} ${t('coins')}</b></div><div class="row" style="margin-bottom:10px">${tabs}</div>${body}<div class="err">${esc(msg)}</div>`;msg=''}
+  $('#app').innerHTML=`<div class="vip-head"><div class="vip-emblem">◆</div><div><b>دومينو VIP</b><small>DOMINO VIP</small><p>${esc(prof.username)} · المستوى ${prof.level} · ${prof.coins} ${t('coins')}</p></div><span style="margin-right:auto"><a href="index.html"><button class="g">${t('back')}</button></a></span></div><div class="row" style="margin-bottom:10px">${tabs}</div>${body}<div class="err">${esc(msg)}</div>`;msg=''}
 window.render=render;
 window.gift=async k=>{const{error}=await sb.rpc('send_gift',{p_to:$('#fr').value,p_key:k});msg=error?err(error.message):t('sent');render()};
 window.claim=async k=>{const{error}=await sb.rpc('claim_challenge',{p_key:k});msg=error?err(error.message):'';render()};
