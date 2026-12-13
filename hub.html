@@ -18,6 +18,20 @@ button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}bu
 select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit}select option{color:#000}
 .mute{color:var(--mute);font-size:.9rem}.err{color:var(--bad);min-height:1.3em}.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;width:90px}.bar i{display:block;height:100%;background:var(--brass)}
 button:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* DOMINO VIP lobby and social hub */
+:root{--bg:#071b1a;--panel:#102f2b;--ink:#fff8e9;--mute:#a9c1b8;--brass:#f3c75b;--line:#315b50;--bad:#ff8878}
+body{background:radial-gradient(ellipse at 50% -10%,#285b49 0%,#102f2b 38%,#071b1a 82%);background-attachment:fixed}
+.wrap{max-width:560px;padding:20px 15px 36px}
+.card{background:linear-gradient(145deg,rgba(25,72,59,.97),rgba(12,43,39,.98));border:1px solid #c99f4c55;border-radius:23px;padding:18px;margin-bottom:15px;box-shadow:0 14px 34px #020e0c55,inset 0 1px #ffffff12}
+h2{font-size:1.15rem;color:#ffe29a}
+button{border-radius:14px;background:linear-gradient(180deg,#ffe69a,#e9b83e);box-shadow:0 3px 0 #9b6e1d;color:#1c2419}
+button.g{background:#ffffff0b;box-shadow:none;border:1px solid #b9985555;color:var(--ink)}
+button.on{outline:2px solid #ffe08a;background:#6d6338}
+select{background:#09251f;color:var(--ink);border-color:#557968;border-radius:14px}
+.item{border-color:#ffffff14;padding:11px 2px}
+.row.sp{padding:5px 0 12px}
+
 </style>
 </head>
 <body><div class="wrap" id="app"></div>
