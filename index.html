@@ -93,14 +93,14 @@ window.signup=async()=>{const u=$('#u').value.trim().toLowerCase(),p=$('#p').val
   if(!/^[a-z0-9_]{3,20}$/.test(u)){$('#err').textContent=t('e_invalid_username');return}
   if(p.length<8){$('#err').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل';return}
   const{data,error}=await sb.functions.invoke('account',{body:{action:'register',username:u,password:p}});
-  if(error||data?.error){let m=data?.error||error?.message||'registration_failed';$('#err').textContent=T[lang]['e_'+m]||m;return}
+  if(error||data?.error){let m=data?.error;if(error&&!m){try{m=(await error.context.json()).error}catch{m=error.message}}m=m||'registration_failed';$('#err').textContent=T[lang]['e_'+m]||m;return}
   const{error:loginError}=await sb.auth.signInWithPassword({email:u+DOM,password:p});
   if(loginError){$('#err').textContent='تم إنشاء الحساب؛ سجّل الدخول الآن.';return}await init()};
 window.link=async()=>{const u=$('#u').value.trim().toLowerCase(),p=$('#p').value;
   if(!/^[a-z0-9_]{3,20}$/.test(u)){$('#err').textContent=t('e_invalid_username');return}
   if(p.length<8){$('#err').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل';return}
   const{data,error}=await sb.functions.invoke('account',{body:{action:'upgrade',username:u,password:p}});
-  if(error||data?.error){let m=data?.error||error?.message||'upgrade_failed';$('#err').textContent=T[lang]['e_'+m]||m;return}await init()};
+  if(error||data?.error){let m=data?.error;if(error&&!m){try{m=(await error.context.json()).error}catch{m=error.message}}m=m||'upgrade_failed';$('#err').textContent=T[lang]['e_'+m]||m;return}await init()};
 window.appeal=async id=>{const b=prompt(t('why'));if(!b)return;const{error}=await sb.rpc('submit_appeal',{p_sanction:id,p_body:b});if(error)alert(error.message);render()};
 window.delAcc=async()=>{if(!confirm(t('delask')))return;await sb.rpc('request_deletion');render()};
 window.cancelDel=async()=>{await sb.rpc('cancel_deletion');render()};
